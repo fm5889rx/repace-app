@@ -86,7 +86,7 @@ routes/api.php            … 入口。URL・ミドルウェア・Controller の
 
 ## アーキテクチャとデータレイヤー
 
-- **生クエリ（Raw Query）の禁止**: データベース層へのアクセスは、`Eloquent ORM`、名前付きスコープ、または Query Builder の正規メソッドを介して行う。生文字列を直接注入する SQL の直書き（`DB::raw`、`whereRaw`、`DB::select` など）は、セキュリティ脆弱性と保守性低下を招くため禁止。`DB::transaction()` は生クエリではないので使ってよい（例: 日をまたぐ保存）。
+- **生クエリ（Raw Query）の禁止**: データベース層へのアクセスは、`Eloquent ORM`、名前付きスコープ、または Query Builder の正規メソッドを介して行う。生文字列を直接注入する SQL の直書き（`DB::raw`、`whereRaw`、`DB::select` など）は、セキュリティ脆弱性と保守性低下を招くため禁止。`DB::transaction()` は生クエリではないので使ってよい（例: 1日分の区間の置き換え）。
 - **Fat Controller の禁止**: コントローラー内へのビジネスロジック、外部 API SDK の直接呼び出し、複雑なデータ整形を書かない。コントローラーは Action を呼んでレスポンスを返すだけの薄い層にする。バリデーションと認可は FormRequest（必要に応じて Policy）で行い、すべてのユースケースは単一責務の Action クラスへ委譲する。
 
 ## 型安全とルーティング
@@ -103,7 +103,7 @@ routes/api.php            … 入口。URL・ミドルウェア・Controller の
 
 ## 例外ハンドリング・認可・セキュリティ
 
-- **UNIQUE 制約の競合（レースコンディション）**: UNIQUE 制約（例: `(user_id, log_date)`）の衝突で 500 エラーにしない。`Illuminate\Database\QueryException` は Action 内でキャッチしてドメイン例外に変換し、設計書のエラー定義どおりの JSON（409 または 422）で返す。Controller にキャッチ処理を書かない。
+- **UNIQUE 制約の競合（レースコンディション）**: UNIQUE 制約（例: `(user_id, record_date)`）の衝突で 500 エラーにしない。`Illuminate\Database\QueryException` は Action 内でキャッチしてドメイン例外に変換し、設計書のエラー定義どおりの JSON（409 または 422）で返す。Controller にキャッチ処理を書かない。
 - **他人のデータへのアクセス**: 他人のデータは、取得・更新・削除のいずれも `404 Not Found` を返す（存在の有無を漏らさない。設計書 1.6 の「個人データ」・API 共通仕様）。
   - `403 Forbidden` は、ログイン済みで登録・ログインを呼んだ場合などに限る。
   - 確定済みの週への変更は `409 Conflict`。
