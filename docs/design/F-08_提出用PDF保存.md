@@ -7,7 +7,7 @@
 | 機能ID / 優先度 | F-08 / 必須 |
 | 画面 | W-05 PDFプレビュー画面 |
 | API | R-01 週の取得。PDF 化はブラウザの印刷機能 |
-| テーブル | users、weeks、daily_summaries、activity_segments（R） |
+| テーブル | users、week_start_settings、weeks、daily_summaries、activity_segments（R） |
 
 ## 1. 概要
 

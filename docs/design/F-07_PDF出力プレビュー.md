@@ -7,7 +7,7 @@
 | 機能ID / 優先度 | F-07 / 必須 |
 | 画面 | W-05 PDFプレビュー画面（`/preview?date=YYYY-MM-DD`） |
 | API | R-01 週の取得（専用の API は持たない） |
-| テーブル | users、weeks、daily_summaries、activity_segments（R） |
+| テーブル | users、week_start_settings、weeks、daily_summaries、activity_segments（R） |
 
 ## 1. 概要
 
