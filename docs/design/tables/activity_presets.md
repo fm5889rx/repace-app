@@ -14,7 +14,7 @@
 | :--- | :--- | :--- | :---: | :--- | :--- |
 | id | `id()` | bigint unsigned | × | 自動採番 | PK。並び順の最後の決め手（登録順）にも使う |
 | user_id | `foreignId('user_id')->constrained()->cascadeOnDelete()` | bigint unsigned | × | | FK → users.id |
-| label | `string('label', 100)` | varchar(100) | × | | 選択肢の文言。前後の空白を除去。`activity_segments.content` と同じ上限（100文字） |
+| label | `string('label', 100)` | varchar(100) | × | | 選択肢の文言。前後の空白を除去し、**英字を大文字にそろえて保存**する（`activity_segments.content` と同じ正規化。P-01 の FormRequest でも同じ）。上限は `content` と同じ100文字 |
 | is_sleep | `boolean('is_sleep')->default(false)` | tinyint(1) | × | false | 睡眠として扱う選択肢か。**「睡眠」だけ true**。選ぶと区間が睡眠になる |
 | use_count | `unsignedInteger('use_count')->default(0)` | int unsigned | × | 0 | 利用回数（並び順に使う）。減らさない |
 | last_used_at | `dateTime('last_used_at')->nullable()` | datetime | ○ | NULL | 最後に使った日時（Asia/Tokyo の時刻）。未使用は NULL |
@@ -71,7 +71,7 @@
 
 行動の区間を保存したとき、使った行動を覚える。F-03 の「学習のルール」を、テーブルの動きとして定める。
 
-1. R-02 のトランザクションの中で、保存前のその日の `content` の集合と、保存後の `content` の集合を比べる。
+1. R-02 のトランザクションの中で、保存前のその日の `content` の集合と、保存後の `content` の集合を比べる。`content` は保存時に大文字にそろっているため（`activity_segments.md` の 2）、**英字の大文字・小文字の違いで、同じ行動が別の内容として二重に数えられることはない**。
 2. **保存後にあって、保存前になかった `content`** ごとに、選択肢を更新する（同じ内容が複数の区間にあっても1回。同じ日を再保存しても増えない）。
    - その `label` の行があれば、`use_count` を1増やし（`increment()`。原子的な更新）、`last_used_at` を現在時刻にする。照合順序により、大文字小文字などの違いは同じ行に当たる。
    - なければ、`label`=`content`（前後の空白を除去）、`use_count`=1、`last_used_at`=現在時刻、`is_sleep`=false の行を追加する。
@@ -105,6 +105,7 @@
 | 並び順（睡眠が先頭） | 正常: 睡眠の `use_count` が 0 でも、他の選択肢が多く使われていても、R-05 の先頭は睡眠 |
 | 並び順（回数） | 正常: 使った回数の多い順。同じ回数なら `last_used_at` の新しい順（NULL は最後）。さらに同じなら `id` の昇順 |
 | 初期の順 | 正常: 登録直後の R-05 が、睡眠、食事、入浴、散歩、家事、介護、TV、リワークの順 |
+| 正規化 | 正常: P-01 で `tv` を追加すると `TV` で保存される。`TV` がすでにあると 422。同じ保存に `TV`・`tv` があっても回数は1回だけ加算される |
 | 学習 | 正常: 新しい `content` で行が追加され `use_count`=1。既存なら `use_count` が1増え `last_used_at` が更新される。同じ日の再保存・同じ内容の複数区間では増えない |
 | 学習の競合 | 異常: 同じ文言の同時追加（UNIQUE 違反）が、エラーにならず加算になる |
 | 削除 | 正常: P-02 で行が消え、R-05 に出ない。記録済みの区間の `content` は変わらない。削除した文言を学習すると新しい行（`use_count`=1）になる。異常: 睡眠は 422（行は残る）。他人の `id`・存在しない `id` は 404 |
