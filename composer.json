@@ -9,6 +9,7 @@
         "php": "^8.5",
         "laravel-lang/common": "^6.8",
         "laravel/framework": "^13.17",
+        "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0"
     },
     "require-dev": {
