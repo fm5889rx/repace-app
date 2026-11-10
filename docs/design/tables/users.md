@@ -18,7 +18,7 @@
 | email_verified_at | `timestamp()->nullable()` | timestamp | ○ | NULL | Laravel 標準。メール認証は使わないため常に NULL（Q-79） |
 | password | `string('password')` | varchar(255) | × | | bcrypt のハッシュ（60文字）。平文は保存しない |
 | remember_token | `rememberToken()` | varchar(100) | ○ | NULL | Laravel 標準。「ログイン状態を保持」は使わないため常に NULL（Q-79） |
-| plan | `string('plan', 20)->default('free')` | varchar(20) | × | `'free'` | **マネタイズの種**（Q-92）。契約プラン。今回は全員 `free` 固定で、画面・API・機能の制限には使わない。値は `App\Enums\Plan` で持つ（今は `Free` のみ） |
+| has_premium_access | `boolean('has_premium_access')->default(false)` | tinyint(1) | × | `0`（false） | **PDF の印刷・保存（W-05）を使えるか**（Q-94）。`false`=一般アクセス（W-05 はロック画面）、`true`=プレミアムアクセス。招待コードの適用（A-05）で `true` にする。NEXTステップでは、Stripe 決済の結果でも `true` にする |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | 作成・更新日時 |
 
 ### インデックスと制約
@@ -38,7 +38,7 @@
 | `week_start_day` | 週開始曜日は `week_start_settings`（履歴）で持つ。A-02・A-04 の応答の `week_start_day` は、今日（Asia/Tokyo）に有効な設定から計算して返す |
 | `deleted_at` | 論理削除は使わない。退会機能もない |
 | `last_login_at` など | 使う機能がない |
-| 決済の列（`stripe_id`、`pm_type`、`pm_last_four`、`trial_ends_at` など） | 今は決済を扱わない。Stripe 連携（Laravel Cashier）を入れるときの追加マイグレーションで足す（共通方針 7）。`plan` と名前が衝突しない |
+| 決済の列（`stripe_id`、`pm_type`、`pm_last_four`、`trial_ends_at` など） | 今は決済を扱わない。Stripe 連携（Laravel Cashier）を入れるときの追加マイグレーションで足す（共通方針 7）。`has_premium_access` と名前が衝突しない |
 
 ## 2. 値の取り決め
 
@@ -48,7 +48,7 @@
 | メールアドレス | 必須、メール形式、255文字以内。前後の空白を除去し、**`mb_strtolower` で小文字にしてから**検証・保存・検索する（照合順序と二重に重複を防ぐ） |
 | パスワード | 8文字以上。`User` モデルの `password` の `hashed` キャスト（bcrypt）で、保存時に自動でハッシュ化する。ハッシュの強度は `BCRYPT_ROUNDS`（既定12。テストは4に下げる） |
 | 応答に出さない列 | `password`、`remember_token`（モデルの `Hidden`） |
-| plan | 登録時は既定値 `free`（Action は指定しない）。`User` モデルで `Plan` Enum にキャストする（CLAUDE.md の Enum キャスト）。A-01・A-02・A-04 の応答には**含めない**（今回は使わないため）。課金の導入時に、応答への追加と、機能の制限（Policy／Gate）を設計する。招待コード・PDF 透かしの受け皿は [NEXT 招待コードと透かしの準備](../NEXT_招待コードと透かしの準備.md) |
+| has_premium_access | 登録時は既定値 `false`（Action は指定しない）。`User` モデルで `boolean` にキャストする。A-01・A-02・A-04 の応答の `data` に含める（W-05 のロックの判定に使う）。`true` にするのは A-05（`ActivateAction`）だけ。`false` に戻す操作は設けない。設計は [PDF出力のアクティベーション](../PDF出力のアクティベーション.md) |
 
 ## 3. リレーション（Eloquent）
 
@@ -72,7 +72,7 @@
 
 - ファイル: `database/migrations/0001_01_01_000000_create_users_table.php`（Laravel 標準を**変更**）。
   - `name` を `string('name', 50)` にする。
-  - `plan` を `string('plan', 20)->default('free')` で足す（`password` の後）。
+  - `has_premium_access` を `boolean('has_premium_access')->default(false)` で足す（`password` の後）。
   - `password_reset_tokens` と `sessions` の作成を削除する（共通方針 1）。`down()` も合わせる。
 - 開発用・検証用の DB は、`migrate:fresh` で作り直す（まだ本番データはない）。
 
@@ -90,5 +90,5 @@
 | 長さ | 境界: ユーザー名50文字（可）・51文字（不可）。絵文字を含む50コードポイント（可） |
 | パスワード | 正常: `password` がハッシュで保存される。異常: 平文が保存されない、応答に含まれない |
 | 正規化 | 正常: 大文字・前後の空白つきのメールが、小文字・空白なしで保存される |
-| プラン | 正常: 登録した利用者の `plan` が `free`（`Plan::Free`）。異常: 応答の JSON に `plan` が含まれない |
+| プレミアムアクセス | 正常: 登録した利用者の `has_premium_access` が `false`。A-05 に正しいコードを送ると `true`。異常: 違うコードでは `false` のまま。他人の値は変えられない（A-05 は本人だけが対象）。応答の `data` に `has_premium_access` が含まれる |
 | 削除の連鎖 | 正常: users を削除すると、子テーブルの行も消える（外部キー。SQLite のテストでは外部キーを有効にして確認） |
