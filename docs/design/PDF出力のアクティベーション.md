@@ -50,9 +50,9 @@ sequenceDiagram
 | 本文 | (1) 「{ユーザー名} さん、RePace にご登録いただきありがとうございます。」(2) 記録・閲覧・グラフは無料で使えること。(3) **提出用 PDF の印刷・保存には、招待コード（または今後の決済）が必要**なこと。(4) 招待コードをお持ちでない方は、このメールに返信して関係（リワークのコミュニティなど）を知らせてほしいこと。運営者が確認し、知り合いの方に返信でコードを送ること。(5) 運営者の署名。パスワードは書かない |
 | 失敗したとき | **登録は成功させる**（メールが送れなくても 201 を返す）。例外はログに残し（メールアドレスなどの個人情報は除く）、利用者には何も出さない。コードは運営者が、ログイン済みの利用者へ個別に送れる |
 | 実装 | Laravel の `Mailable`（`App\Mail\RegisteredMail`）を Action（`App\UseCases\Auth\RegisterAction`）から `Mail::to()->send()` で送る（`QUEUE_CONNECTION=sync` のため、リクエストの中で送る）。送信は DB のトランザクションの外（コミット後） |
-| 送信サービス | **未決定（Q-94 の確認事項）**。カード登録が要らない無料のものから選ぶ（候補: Gmail の SMTP（アプリパスワード）、Brevo、Resend）。決めるまでは、開発・テストは `MAIL_MAILER=log`／`array` で動かす |
+| 送信サービス | **Resend**（無料枠。カード登録不要。Laravel の `resend` メーラーを使う）。決定: 2026-11-10。**送信元のドメインの認証が必要**（認証していないと、アカウント登録者本人のアドレス宛にしか送れない）。ドメインを新しく買うことはしない（CLAUDE.md）。手元にあるドメインの認証で足りるかは Q-95 で確認する。開発・テストは `MAIL_MAILER=log`／`array` |
 
-環境変数（値は書かない。設計書 1.4）: `MAIL_MAILER`、`MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD`、`MAIL_FROM_ADDRESS`、`MAIL_FROM_NAME`、`MAIL_OPERATOR_ADDRESS`。
+環境変数（値は書かない。設計書 1.4）: `MAIL_MAILER`（`resend`）、`RESEND_API_KEY`、`MAIL_FROM_ADDRESS`、`MAIL_FROM_NAME`、`MAIL_OPERATOR_ADDRESS`。
 
 ## 4. データ（users）
 
