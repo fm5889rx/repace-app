@@ -12,6 +12,8 @@ import { weekdayJa } from "@/lib/date";
 
 interface Props {
   days: DayData[];
+  /** true のとき、罫線をやわらかいグレーにする（W-03 の画面用。W-05 の印刷は原紙どおり） */
+  soft?: boolean;
 }
 
 const W = 260;
@@ -21,7 +23,8 @@ const PR = 8;
 const PT = 14;
 const PB = 40; // 下（曜日と凡例）
 
-export function HealthChart({ days }: Props) {
+export function HealthChart({ days, soft }: Props) {
+  const grid = soft ? { major: "#cbd5e1", minor: "#e2e8f0", frame: "#94a3b8", text: "#475569" } : { major: "#999", minor: "#ddd", frame: "#333", text: "#333" };
   const n = days.length;
   const xAt = (i: number) => PL + ((W - PL - PR) * (i + 0.5)) / n;
   // 縦軸は 10〜100 を上下に並べる（100 が上端、10 が下端）
@@ -52,15 +55,15 @@ export function HealthChart({ days }: Props) {
       <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label={`体調追跡グラフ。${label}`} preserveAspectRatio="xMidYMid meet">
         {/* 補助線（5刻み）と縦軸の数字（10刻み） */}
         {Array.from({ length: 19 }, (_, i) => 10 + i * 5).map((v) => (
-          <line key={v} x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} stroke={v % 10 === 0 ? "#999" : "#ddd"} strokeWidth={v % 10 === 0 ? 0.6 : 0.4} />
+          <line key={v} x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} stroke={v % 10 === 0 ? grid.major : grid.minor} strokeWidth={v % 10 === 0 ? 0.6 : 0.4} />
         ))}
         {Array.from({ length: 10 }, (_, i) => 10 + i * 10).map((v) => (
-          <text key={v} x={PL - 4} y={y(v) + 3} fontSize="9" textAnchor="end" fill="#333">{v}</text>
+          <text key={v} x={PL - 4} y={y(v) + 3} fontSize="9" textAnchor="end" fill={grid.text}>{v}</text>
         ))}
-        <rect x={PL} y={PT} width={W - PL - PR} height={H - PT - PB} fill="none" stroke="#333" strokeWidth="0.8" />
+        <rect x={PL} y={PT} width={W - PL - PR} height={H - PT - PB} fill="none" stroke={grid.frame} strokeWidth="0.8" />
         {/* 横軸（曜日） */}
         {days.map((d, i) => (
-          <text key={d.date} x={xAt(i)} y={H - PB + 12} fontSize="9" textAnchor="middle" fill="#333">（{weekdayJa(d.date)}）</text>
+          <text key={d.date} x={xAt(i)} y={H - PB + 12} fontSize="9" textAnchor="middle" fill={grid.text}>（{weekdayJa(d.date)}）</text>
         ))}
         {/* 朝の気分: 黒の丸と実線 */}
         {morning.map((r, k) => (

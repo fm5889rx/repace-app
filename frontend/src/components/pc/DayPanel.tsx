@@ -93,7 +93,8 @@ export function DayPanel({ day, readOnly, onAddActivity, onUnsavedChange }: Prop
 
   return (
     <div className="space-y-3 p-3 text-sm">
-      <div className="flex items-start justify-between gap-2">
+      {/* 見出し: 選択中の日付の行（左端のアクセントバー・淡いティールの背景）と同じ色でつなぐ */}
+      <div className="flex items-start justify-between gap-2 rounded-r-lg border-l-4 border-teal-600 bg-teal-50/70 px-3 py-2">
         <div>
           <h2 className="text-base font-bold">{mdWithWeekday(day.date)} の記録</h2>
           <p className="text-xs text-muted">睡眠時間 {day.sleep_hours.toFixed(1)} 時間（自動）</p>

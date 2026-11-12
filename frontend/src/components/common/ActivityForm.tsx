@@ -26,6 +26,8 @@ interface Props {
   /** 編集のとき、置き換える区間の添字 */
   editIndex?: number;
   variant: "drum" | "select";
+  /** true のとき、外枠と背景を付けない（ポップオーバーなど、外側の枠に載せるとき） */
+  plain?: boolean;
   shortcutCount: number;
   onSave: (segments: Segment[]) => void;
   onDelete?: () => void;
@@ -41,7 +43,7 @@ export function sortPresets(presets: Preset[]): Preset[] {
     .map((x) => x.p);
 }
 
-export function ActivityForm({ mode, initial, daySegments, editIndex, variant, shortcutCount, onSave, onDelete, onCancel, onDirtyChange }: Props) {
+export function ActivityForm({ mode, initial, daySegments, editIndex, variant, plain, shortcutCount, onSave, onDelete, onCancel, onDirtyChange }: Props) {
   const { presets, deletePreset, notify } = useAppStore();
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState(initial.end);
@@ -109,7 +111,7 @@ export function ActivityForm({ mode, initial, daySegments, editIndex, variant, s
   );
 
   return (
-    <div className="rounded-xl border-2 border-brand-500 bg-brand-50/60 p-3" data-no-swipe role="group" aria-label={mode === "add" ? "行動を追加" : "行動を編集"}>
+    <div className={plain ? "p-3" : "rounded-xl border-2 border-brand-500 bg-brand-50/60 p-3"} data-no-swipe role="group" aria-label={mode === "add" ? "行動を追加" : "行動を編集"}>
       <div className="mb-2 text-sm font-bold text-brand-700">{mode === "add" ? "行動を追加" : "行動を編集"}</div>
 
       {variant === "drum" ? (

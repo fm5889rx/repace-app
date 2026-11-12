@@ -50,7 +50,7 @@ export function DesktopApp({ date, setDate }: Props) {
   const onUnsavedChange = useCallback((u: boolean) => setUnsaved(u), []);
 
   return (
-    <div className="flex h-dvh flex-col bg-gray-100">
+    <div className="flex h-dvh flex-col bg-slate-100">
       {/* 上の帯（ツールバー） */}
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
         <button type="button" aria-label="前の週" onClick={() => goWeek(nav.prevWeekDate)} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50">‹</button>
@@ -151,12 +151,13 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
 
   return (
     <>
-      <div className="flex min-h-0 flex-1">
-        {/* シート */}
-        <div ref={fitRef} className="relative min-w-0 flex-1 overflow-auto p-3">
-          <div style={{ width: SHEET_W_PX * scale, height: SHEET_H_PX * scale }} className="mx-auto shrink-0 border border-gray-400 bg-white shadow">
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
+        {/* 週間シート: 独立したカード */}
+        <div ref={fitRef} className="relative min-w-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div style={{ width: SHEET_W_PX * scale, height: SHEET_H_PX * scale }} className="mx-auto shrink-0">
             <div className="origin-top-left" style={{ transform: `scale(${scale})`, width: `${277 * PX_PER_MM}px` }}>
               <Sheet
+                tone="screen"
                 week={week}
                 interactive={interactive}
                 goalSlot={
@@ -192,7 +193,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         </div>
 
         {/* 日パネル */}
-        <aside aria-label="日の記録" className="w-[360px] shrink-0 overflow-y-auto border-l border-line bg-surface">
+        <aside aria-label="日の記録" className="w-[360px] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <LockedOverlay locked={locked}>
             <DayPanel key={`${day.date}-${locked}`} day={day} readOnly={locked} onAddActivity={addFromPanel} onUnsavedChange={onUnsavedChange} />
           </LockedOverlay>
@@ -230,12 +231,16 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
 
       {/* 行動の入力フォーム（ポップオーバー） */}
       {pop && popDay && (
-        <div className="fixed z-50 w-80 max-h-[80vh] overflow-y-auto rounded-xl bg-surface shadow-2xl" style={{ left: pop.x, top: pop.y }}>
+        <>
+        {/* 背後を少し沈めて、ポップオーバーを手前にしっかり浮かせる（背後のグリッド線と干渉させない） */}
+        <div className="pointer-events-none fixed inset-0 z-40 bg-slate-900/10" aria-hidden="true" />
+        <div className="fixed z-50 max-h-[80vh] w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl" style={{ left: pop.x, top: pop.y }}>
           {pop.mode === "add" ? (
             <ActivityForm
               key={`add-${pop.date}-${pop.start}-${pop.end}`}
               mode="add"
               variant="select"
+              plain
               shortcutCount={8}
               initial={{ start: pop.start, end: pop.end, content: "", is_sleep: false, is_highlight: false }}
               daySegments={popDay.segments}
@@ -248,6 +253,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
               key={`edit-${pop.date}-${pop.index}`}
               mode="edit"
               variant="select"
+              plain
               shortcutCount={8}
               editIndex={pop.index}
               initial={popDay.segments[pop.index]}
@@ -260,6 +266,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           )}
           {popDirty && <span className="sr-only" role="status">未保存の変更があります</span>}
         </div>
+        </>
       )}
       <ConfirmDialog
         open={deleting !== null}
