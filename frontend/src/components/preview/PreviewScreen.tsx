@@ -64,7 +64,7 @@ export function PreviewScreen() {
   const nav = useWeekNav(date > addDays(today, 7) ? today : date);
   const { week } = nav;
   const premium = user?.has_premium_access ?? false;
-  const [fitRef, fitScale] = useFitScale(true);
+  const [fitRef, fitScale] = useFitScale(true, 0.2, 1.6, 36); // 36px: 下の注意書きの分
   const [fitMobileRef, fitMobileScale] = useFitScale(false);
   const sig = useMemo(() => signature(week), [week]);
 
@@ -118,7 +118,7 @@ export function PreviewScreen() {
       {premium ? (
         <>
           {/* PC: 幅と高さに収めて中央に表示 */}
-          <div ref={fitRef} className="rp-print-frame hidden flex-1 items-start justify-center overflow-auto p-3 md:flex" style={{ height: "calc(100dvh - 140px)" }}>
+          <div ref={fitRef} className="rp-print-frame hidden flex-1 items-start justify-center overflow-auto p-3 md:flex">
             <div style={{ width: SHEET_W_PX * fitScale, height: SHEET_H_PX * fitScale }} className="rp-print-wrap shrink-0 shadow-xl">
               <div className="rp-print-root origin-top-left" style={{ transform: `scale(${fitScale})`, width: `${277 * PX_PER_MM}px` }}>
                 <FittedSheet key={sig} week={week} />
