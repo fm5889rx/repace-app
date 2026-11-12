@@ -5,7 +5,7 @@
  * W-05 PDFプレビュー画面（/preview?date=YYYY-MM-DD。設計書 F-07・F-08）。
  * - プレミアムアクセス（has_premium_access が true）: A4 横向き1ページの記録表を表示し、印刷（PDFとして保存）できる。
  * - 一般アクセス（false）: 記録表を描画せず、ロック画面（招待コード入力・決済準備中）を出す。
- * - 上の帯（印刷されない）: 戻る、週の移動（今日を含む週まで）、カレンダー、完成済みの表示、バージョン、印刷ボタン。
+ * - 上の帯（印刷されない）: 戻る、週の移動（今日を含む週まで）、カレンダー、確定済みの表示、バージョン、印刷ボタン。
  *   画面上部に、デバッグ用の表示切替（プレミアム版／一般ユーザー版）を仮設置している（先行UIの確認用）。
  * - 1ページ厳守: シートは用紙どおりの寸法（277mm × 194mm）。日記・食事の枠と所感の枠は、あふれる場合だけ
  *   文字サイズを 9pt から 6pt まで 0.5pt ずつ下げる（描画後に高さを測って判定。画面と印刷で同じ結果）。
@@ -92,7 +92,7 @@ export function PreviewScreen() {
           </button>
           <button type="button" aria-label="次の週" disabled={!canNext} onClick={() => goWeek(nav.nextWeekDate)} className="min-h-11 min-w-11 rounded-lg border border-gray-400 text-lg hover:bg-brand-50 disabled:opacity-30">›</button>
           {week.is_confirmed && (
-            <span className="hidden rounded-xl bg-gray-100 px-3 py-2 text-sm text-muted md:inline">完成済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）</span>
+            <span className="hidden rounded-xl bg-gray-100 px-3 py-2 text-sm text-muted md:inline">確定済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）</span>
           )}
           <span className="ml-auto flex items-center gap-2">
             <VersionLabel />

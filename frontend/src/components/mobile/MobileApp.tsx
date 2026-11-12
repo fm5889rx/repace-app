@@ -181,7 +181,7 @@ export function MobileApp({ date, setDate }: Props) {
           <button type="button" aria-label="前の日" disabled={dayArrowDisabled} onClick={prevDay} className="flex h-11 w-11 items-center justify-center text-lg text-brand-700 disabled:opacity-30">‹</button>
           <div className="flex items-center gap-2 text-sm font-bold">
             {mdWithWeekday(date)}
-            {readOnly && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand-700">完成済み</span>}
+            {readOnly && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand-700">確定済み</span>}
             {date === nav.today && <span className="rounded-full bg-warm-200 px-2 py-0.5 text-[11px] text-ink">今日</span>}
           </div>
           <button type="button" aria-label="次の日" aria-disabled={dayArrowDisabled} disabled={dayArrowDisabled} onClick={nextDay} className="flex h-11 w-11 items-center justify-center text-lg text-brand-700 disabled:opacity-30">›</button>

@@ -4,7 +4,7 @@
  * 【新規作成】frontend/src/components/pc/DesktopApp.tsx
  * W-03 PC版メイン画面（週間俯瞰。md 以上の幅で表示。設計書 3.3）。紙の生活記録表と同じ A4 横向きのシートを画面に収める。
  * 用紙の外の上下の帯とパネルにボタン・メッセージを置く（シートの中に画面用の部品を足さない）:
- * - 上の帯（ツールバー）: 週の移動（前の週・次の週・カレンダー）、週の期間、完成済みの表示、
+ * - 上の帯（ツールバー）: 週の移動（前の週・次の週・カレンダー）、週の期間、確定済みの表示、
  *   「PDFプレビュー」「設定」「ログアウト」、右端にバージョン（Ver.x.y.z）。
  * - シート: 画面の幅・高さに収まるよう縮小して表示（transform: scale。下限 0.6。印刷には影響しない）。
  *   行動はグリッド上のドラッグ（空き時間）または日パネルの「行動を追加」で作り、区間をクリックして編集する。
@@ -60,7 +60,7 @@ export function DesktopApp({ date, setDate }: Props) {
         <button type="button" aria-label="次の週" disabled={!nav.canNextWeek} onClick={() => goWeek(nextStart)} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50 disabled:opacity-30">›</button>
         <button type="button" onClick={() => setCalendar(true)} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50">カレンダー</button>
         {week.is_confirmed && (
-          <span className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-bold text-muted">完成済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）</span>
+          <span className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-bold text-muted">確定済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）</span>
         )}
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => guard(() => router.push(`/preview?date=${week.start_date}`))} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">PDFプレビュー</button>
@@ -212,7 +212,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           )}
         </div>
         {locked ? (
-          <span className="text-sm font-bold text-brand-700">完成済み。閲覧と印刷のみできます</span>
+          <span className="text-sm font-bold text-brand-700">確定済み。閲覧と印刷のみできます</span>
         ) : (
           <div className="flex items-center gap-3">
             <button
