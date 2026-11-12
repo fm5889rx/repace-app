@@ -14,7 +14,11 @@ export const PX_PER_MM = 96 / 25.4;
 export const SHEET_W_PX = 277 * PX_PER_MM;
 export const SHEET_H_PX = 193.5 * PX_PER_MM;
 
-export function useFitScale(fitHeight: boolean, minScale = 0.2, maxScale = 1.6) {
+/**
+ * viewportBottom を渡すと、高さは「画面の高さ − コンテナの上端 − viewportBottom（下に残す px）」で求める。
+ * 内容が高いとコンテナ自身が伸びる画面（W-05）で、コンテナの高さに引きずられて倍率が大きくなるのを防ぐ。
+ */
+export function useFitScale(fitHeight: boolean, minScale = 0.2, maxScale = 1.6, viewportBottom?: number) {
   // コールバック ref にして、コンテナが後から現れても（ロック解除など）倍率を求め直す
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0.5);
@@ -22,7 +26,7 @@ export function useFitScale(fitHeight: boolean, minScale = 0.2, maxScale = 1.6) 
     if (!el) return;
     const calc = () => {
       const w = el.clientWidth - 16;
-      const h = el.clientHeight - 16;
+      const h = viewportBottom !== undefined ? window.innerHeight - el.getBoundingClientRect().top - viewportBottom - 16 : el.clientHeight - 16;
       if (w <= 0) return;
       let s = w / SHEET_W_PX;
       if (fitHeight && h > 0) s = Math.min(s, h / SHEET_H_PX);
@@ -31,7 +35,11 @@ export function useFitScale(fitHeight: boolean, minScale = 0.2, maxScale = 1.6) 
     calc();
     const ro = new ResizeObserver(calc);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [el, fitHeight, minScale, maxScale]);
+    window.addEventListener("resize", calc);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", calc);
+    };
+  }, [el, fitHeight, minScale, maxScale, viewportBottom]);
   return [setEl, scale] as const;
 }
