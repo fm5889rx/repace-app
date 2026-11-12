@@ -1,26 +1,108 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * RePace の共通デザイン。
+ * 気分が落ちているときでも目が疲れないよう、落ち着いたティール（Calm Teal）と、
+ * 温かみのあるオフホワイト・グレーを基調にする。色だけに頼らず、言葉・形・数字を併記する。
+ */
+@theme {
+  --color-paper: #faf8f3;
+  --color-surface: #ffffff;
+  --color-ink: #26323a;
+  --color-muted: #66737c;
+  --color-line: #ddd8cd;
+  --color-line-soft: #ece8df;
+  --color-brand-50: #eef8f6;
+  --color-brand-100: #d5eeea;
+  --color-brand-200: #a9ddd5;
+  --color-brand-500: #2a9d8f;
+  --color-brand-600: #1f857a;
+  --color-brand-700: #186b62;
+  --color-warm-50: #fdf6e9;
+  --color-warm-200: #f3dfb3;
+  --color-danger: #c53a3a;
+  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP",
+    system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* 入力欄のフォーカスは、色だけでなく太さでも分かるようにする */
+:where(input, textarea, button, [role="slider"], [role="listbox"], [role="option"]):focus-visible {
+  outline: 3px solid var(--color-brand-500);
+  outline-offset: 1px;
+}
+
+/* 未来の週へ進めないときのバウンド（設計書 3.5） */
+@keyframes rp-bounce-left {
+  0%, 100% { transform: translateX(0); }
+  40% { transform: translateX(-18px); }
+  70% { transform: translateX(6px); }
+}
+.rp-bounce { animation: rp-bounce-left 0.38s ease-out; }
+
+/* 日の切り替えの横スライド */
+@keyframes rp-slide-from-right {
+  from { opacity: 0; transform: translateX(36px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes rp-slide-from-left {
+  from { opacity: 0; transform: translateX(-36px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.rp-slide-next { animation: rp-slide-from-right 0.22s ease-out; }
+.rp-slide-prev { animation: rp-slide-from-left 0.22s ease-out; }
+
+/* スナックバー */
+@keyframes rp-snack-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rp-snack { animation: rp-snack-in 0.18s ease-out; }
+
+/* ドラムロール: スクロールバーを隠す */
+.rp-drum { scrollbar-width: none; -ms-overflow-style: none; }
+.rp-drum::-webkit-scrollbar { display: none; }
+
+/* 動きを減らす設定の人には、アニメーションを止める */
+@media (prefers-reduced-motion: reduce) {
+  .rp-bounce, .rp-slide-next, .rp-slide-prev, .rp-snack { animation: none; }
+}
+
+/* ---- 印刷（W-05）: A4 横向き 1 ページ。画面の操作要素は隠す ---- */
+/*
+ * 余白は @page ではなく、ページの内側の padding（上下8mm・左右10mm）で取る。
+ * @page の余白を 0 にすると、ブラウザの印刷ダイアログの「ヘッダーとフッター」が余白を食わず、
+ * 「余白: 標準」でも、印刷できる高さが想定より狭くなって2ページ目ができることがない。
+ */
+@page { size: A4 landscape; margin: 0; }
+@media print {
+  /*
+   * 寸法の単位 --u: 印刷できる範囲（ページの幅・高さ）に収まる大きさ。余白や用紙の設定で
+   * 印刷できる範囲が狭くなっても、シート全体が同じ比率で縮み、右や下が切れない。
+   */
+  :root { --u: min(calc(100vw / 297), calc(100vh / 210)); }
+  html, body { background: #fff !important; min-height: 0 !important; margin: 0 !important; width: 100vw !important; height: 100vh !important; overflow: hidden !important; }
+  .rp-print-page {
+    width: 100vw !important; height: 100vh !important; min-height: 0 !important; overflow: hidden !important;
+    padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 8.5) !important; box-sizing: border-box !important; background: #fff !important;
+  }
+  .rp-no-print { display: none !important; }
+  .rp-print-wrap { width: auto !important; height: auto !important; box-shadow: none !important; }
+  /* スクロールできる枠（画面用の overflow-auto）は、印刷では内容がちょうど収まるのでスクロールバーを出さない */
+  .rp-print-frame { width: auto !important; height: auto !important; max-height: none !important; padding: 0 !important; overflow: hidden !important; }
+  * { scrollbar-width: none !important; }
+  *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+  .rp-print-root { transform: none !important; margin: 0 !important; width: calc(var(--u) * 277) !important; break-inside: avoid; page-break-inside: avoid; page-break-after: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

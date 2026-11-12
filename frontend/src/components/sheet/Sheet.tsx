@@ -1,0 +1,305 @@
+"use client";
+
+/**
+ * 【新規作成】frontend/src/components/sheet/Sheet.tsx
+ * 生活記録表の A4 横向きシート（W-03 の画面と W-05 の印刷プレビューで共通。F-07）。
+ * 寸法は用紙どおり（印刷可能な範囲 277mm × 193.5mm）で、mm と pt で組む。画面では呼び出し側が縮小して表示する。
+ * - 24時間グリッド: 日ごとに1行（通常7日）。横軸は 0〜24 時（2時間ごとに太い縦線と数字、1時間ごとに点線）。
+ *   同じ時間帯に2つの行動が重なる部分だけ、行を上下2段に分け、その部分の行動内容は先頭の全角1文字（半角は2文字）だけを書く。
+ *   強調は赤字・太字。幅が狭い区間は縦書き。7日未満の週は、行を高くして全体の高さを7日のときと同じにする。
+ * - 右端の2列: 1日の気分（％の数字だけ）、睡眠/排便（斜線で分け、左上に睡眠時間、右下の排便は空欄）。
+ * - 下段: 1日の出来事（日記。左半分）と食事（右半分。朝・昼・間食・夜の順、飲酒は夜の後ろ）、今週の目標・所感、体調グラフ。
+ * - 日記・食事の枠と所感の枠は、文字サイズ（pt）を指定できる（W-05 が、1ページに収まるまで段階的に下げる）。
+ * - interactive を渡すと、行の日付のクリック、空き時間のドラッグ、区間のクリックを受け付ける（W-03 だけ）。
+ * バージョン表記は A4 シートの中には印字しない（設計書 3.6）。
+ */
+import { useRef, useState } from "react";
+import type { DayData, WeekData } from "@/types/api";
+import { dayOfMonth, md, reiwaHeading, weekdayJa, weekdayOf } from "@/lib/date";
+import { planPieces } from "@/lib/segmentLayout";
+import { HealthChart } from "./HealthChart";
+import { mm, pt } from "@/lib/unit";
+
+export interface SheetInteractive {
+  selectedDate: string | null;
+  readOnly: boolean;
+  /** 日付（行）の選択 */
+  onSelectDay: (date: string) => void;
+  /** 空き時間のドラッグで範囲を選んだ（分。end は含まない）。画面の座標はポップオーバーの位置決めに使う */
+  onDragCreate: (date: string, startMin: number, endMin: number, at: { x: number; y: number }) => void;
+  /** 区間のクリック（編集） */
+  onEditSegment: (date: string, index: number, at: { x: number; y: number }) => void;
+  /** ドラッグ中の選択範囲の見た目（親が持つ） */
+  selection: { date: string; start: number; end: number } | null;
+}
+
+interface Props {
+  week: WeekData;
+  bodyPt?: number;
+  notePt?: number;
+  goalSlot?: React.ReactNode;
+  reflectionSlot?: React.ReactNode;
+  interactive?: SheetInteractive;
+  /** 日記・食事の枠と所感の枠の DOM（あふれの測定に使う） */
+  bodyRef?: React.Ref<HTMLDivElement>;
+  noteRef?: React.Ref<HTMLDivElement>;
+}
+
+const GRID_W = 225; // 24時間グリッドの幅（mm）
+const LABEL_W = 20; // 日付の列
+const COL_MOOD = 16;
+const COL_SLEEP = 16;
+const BODY_L = 8; // 下段（目標・日記・食事・所感）の左端（mm）。右のグラフと重ならないよう、日付の列より左に寄せる
+
+/** 日記の行（日付つき、1日1行）。 */
+function diaryLines(days: DayData[]): { key: string; text: string }[] {
+  return days
+    .filter((d) => d.summary?.diary)
+    .map((d) => ({ key: d.date, text: `${md(d.date)}(${weekdayJa(d.date)}): ${d.summary!.diary}` }));
+}
+
+/** 食事の行（朝・昼・間食・夜の順。飲酒は夜の後ろに添える。空欄の項目は出さない）。 */
+function mealLines(days: DayData[]): { key: string; text: string }[] {
+  const out: { key: string; text: string }[] = [];
+  days.forEach((d) => {
+    const s = d.summary;
+    if (!s) return;
+    const parts: string[] = [];
+    if (s.breakfast) parts.push(`朝${s.breakfast}`);
+    if (s.lunch) parts.push(`昼${s.lunch}`);
+    if (s.snack) parts.push(`間食${s.snack}`);
+    if (s.dinner) parts.push(`夜${s.dinner}`);
+    if (s.alcohol) parts.push(s.alcohol);
+    if (parts.length) out.push({ key: d.date, text: `${md(d.date)} ${parts.join("、")}` });
+  });
+  return out;
+}
+
+export function Sheet({ week, bodyPt = 9, notePt = 9, goalSlot, reflectionSlot, interactive, bodyRef, noteRef }: Props) {
+  const n = week.days.length;
+  const rowH = 88.9 / n; // 7日未満の週は行を高くして、全体の高さを7日のときと同じにする
+  const diary = diaryLines(week.days);
+  const meals = mealLines(week.days);
+  // 日記と食事は、日ごとに同じ高さの行にそろえる（日付で対応づける）
+  const frameDates = week.days.filter((d) => diary.some((x) => x.key === d.date) || meals.some((x) => x.key === d.date)).map((d) => d.date);
+
+  return (
+    <div className="relative bg-white text-black" style={{ width: mm(277), height: mm(193.5), fontSize: pt(9), lineHeight: 1.35}}>
+      {/* 見出し */}
+      <div className="absolute font-bold" style={{ left: mm(LABEL_W + 2), top: mm(0), height: mm(7), fontSize: pt(10), lineHeight: mm(7) }}>
+        {reiwaHeading(week.start_date, week.end_date)}
+      </div>
+
+      {/* 時刻の目盛り（0〜24 時、2時間ごと） */}
+      <div className="absolute" style={{ left: mm(LABEL_W), top: mm(7), width: mm(GRID_W), height: mm(5) }}>
+        {Array.from({ length: 13 }, (_, i) => i * 2).map((h) => (
+          <span key={h} className="absolute font-bold" style={{ left: `${(h / 24) * 100}%`, transform: "translateX(-50%)", fontSize: pt(7), lineHeight: mm(5) }}>{h}</span>
+        ))}
+      </div>
+      <div className="absolute text-center" style={{ left: mm(LABEL_W + GRID_W), top: mm(7), width: mm(COL_MOOD), height: mm(5), fontSize: pt(5.5), lineHeight: mm(5) }}>1日の気分</div>
+      <div className="absolute text-center" style={{ left: mm(LABEL_W + GRID_W + COL_MOOD), top: mm(7), width: mm(COL_SLEEP), height: mm(5), fontSize: pt(5.5), lineHeight: mm(5) }}>睡眠/排便</div>
+
+      {/* 日ごとの行 */}
+      <div className="absolute" style={{ left: 0, top: mm(12), width: mm(277), height: mm(88.9) }}>
+        {week.days.map((d, i) => (
+          <DayRow key={d.date} day={d} top={i * rowH} height={rowH} interactive={interactive} />
+        ))}
+      </div>
+
+      {/* 今週の目標 */}
+      <div className="absolute flex border border-black" style={{ left: mm(BODY_L), top: mm(101.9), width: mm(151), height: mm(12) }}>
+        <div className="flex shrink-0 items-center justify-center border-r border-black text-center" style={{ width: mm(30), fontSize: pt(7), lineHeight: 1.25 }}>
+          1日の出来事を<br />1件でまとめましょう。
+        </div>
+        <div className="flex flex-1 items-center px-1" style={{ fontSize: pt(9) }}>
+          {goalSlot ?? <span className="font-bold">今週の目標: {week.weekly_goal ?? ""}</span>}
+        </div>
+      </div>
+
+      {/* 日記（左半分）と食事（右半分）の枠 */}
+      <div
+        ref={bodyRef}
+        className="absolute overflow-hidden border border-black"
+        style={{ left: mm(BODY_L), top: mm(114.9), width: mm(197), height: mm(59), borderRadius: mm(5), fontSize: pt(bodyPt), lineHeight: 1.35 }}
+      >
+        <div className="grid h-full" style={{ gridTemplateColumns: `${mm(108)} ${mm(89)}`, gridAutoRows: "min-content", alignContent: "start" }} data-body-grid>
+          {frameDates.map((date) => (
+            <FrameRow key={date} diary={diary.find((x) => x.key === date)?.text} meal={meals.find((x) => x.key === date)?.text} />
+          ))}
+        </div>
+        <div className="pointer-events-none absolute inset-y-0 border-l border-black" style={{ left: mm(108) }} />
+      </div>
+
+      {/* 今週の所感。「気がついたことを書き出しましょう」の次の行から書き出す */}
+      <div
+        ref={noteRef}
+        className="absolute flex flex-col overflow-hidden border border-black"
+        style={{ left: mm(BODY_L), top: mm(174.9), width: mm(197), height: mm(18.5), borderRadius: mm(2), fontSize: pt(notePt), lineHeight: 1.3 }}
+      >
+        <div className="shrink-0 px-1.5 text-gray-500" style={{ fontSize: pt(6), lineHeight: mm(3) }}>気がついたことを書き出しましょう</div>
+        <div className="min-h-0 flex-1 px-1.5 break-words whitespace-pre-wrap">{reflectionSlot ?? week.weekly_reflection ?? ""}</div>
+      </div>
+
+      {/* 体調グラフ（右下） */}
+      <div className="absolute" style={{ left: mm(210), top: mm(101.9), width: mm(66) }}>
+        <div className="mb-0.5 text-center" style={{ fontSize: pt(5.5), lineHeight: 1.25 }}>
+          朝起きたときの気分の良さ(◯)<br />1日の疲労感の強さ(△)をチェック！
+        </div>
+        <div style={{ height: mm(62) }}>
+          <HealthChart days={week.days} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 日記・食事の枠の1行（左右で同じ高さ）。 */
+function FrameRow({ diary, meal }: { diary?: string; meal?: string }) {
+  return (
+    <>
+      <div className="break-words" style={{ minHeight: mm(3.2), padding: `${mm(0.3)} ${mm(2)}` }}>{diary ?? ""}</div>
+      <div className="break-words" style={{ minHeight: mm(3.2), padding: `${mm(0.3)} ${mm(2)}` }}>{meal ?? ""}</div>
+    </>
+  );
+}
+
+/** 24時間グリッドの1日分の行。 */
+function DayRow({ day, top, height, interactive }: { day: DayData; top: number; height: number; interactive?: SheetInteractive }) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const dragStart = useRef<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const wd = weekdayOf(day.date);
+  const color = wd === 6 ? "#1d4ed8" : wd === 0 ? "#dc2626" : "#000";
+  const pieces = planPieces(day.segments);
+  const selected = interactive?.selectedDate === day.date;
+  const sel = interactive?.selection?.date === day.date ? interactive.selection : null;
+
+  /** 指の位置から、15分に吸着した分（0〜1440）を求める。 */
+  const minuteAt = (clientX: number, round: "floor" | "ceil" = "floor") => {
+    const r = gridRef.current!.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    const m = ratio * 1440;
+    return Math.min(1440, (round === "floor" ? Math.floor(m / 15) : Math.ceil(m / 15)) * 15);
+  };
+
+  const canEdit = interactive && !interactive.readOnly;
+
+  return (
+    <div className="absolute flex" style={{ top: mm(top), height: mm(height), width: mm(277) }}>
+      {/* 日付と曜日 */}
+      <button
+        type="button"
+        disabled={!interactive}
+        onClick={() => interactive?.onSelectDay(day.date)}
+        aria-label={`${md(day.date)}の記録を開く`}
+        className={`flex shrink-0 items-center justify-center border border-gray-500 font-bold ${selected ? "bg-brand-100" : "bg-white"} ${interactive ? "cursor-pointer hover:bg-brand-50" : "cursor-default"}`}
+        style={{ width: mm(LABEL_W), height: mm(height), fontSize: pt(8), color }}
+      >
+        {dayOfMonth(day.date)} 日({weekdayJa(day.date)})
+      </button>
+
+      {/* 24時間グリッド */}
+      <div
+        ref={gridRef}
+        className={`relative border-y border-gray-500 ${selected ? "bg-brand-50" : "bg-white"}`}
+        style={{ width: mm(GRID_W), height: mm(height), touchAction: canEdit ? "none" : undefined, cursor: canEdit ? "crosshair" : undefined }}
+        onPointerDown={(e) => {
+          if (!canEdit) return;
+          if ((e.target as HTMLElement).closest("[data-piece]")) return;
+          interactive!.onSelectDay(day.date);
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          dragStart.current = minuteAt(e.clientX, "floor");
+          setDragging(true);
+          interactive!.onDragCreate(day.date, dragStart.current, Math.min(1440, dragStart.current + 15), { x: -1, y: -1 });
+        }}
+        onPointerMove={(e) => {
+          if (dragStart.current === null) {
+            if (canEdit) setHover(minuteAt(e.clientX));
+            return;
+          }
+          const a = dragStart.current;
+          const b = minuteAt(e.clientX, "floor");
+          interactive!.onDragCreate(day.date, Math.min(a, b), Math.min(1440, Math.max(a, b) + 15), { x: -1, y: -1 });
+        }}
+        onPointerLeave={() => setHover(null)}
+        onPointerUp={(e) => {
+          if (dragStart.current === null) return;
+          const a = dragStart.current;
+          const b = minuteAt(e.clientX, "floor");
+          dragStart.current = null;
+          setDragging(false);
+          // 確定: 親へ「確定の合図」として座標つきで渡す
+          interactive!.onDragCreate(day.date, Math.min(a, b), Math.min(1440, Math.max(a, b) + 15), { x: e.clientX, y: e.clientY });
+        }}
+      >
+        {/* 1時間ごとの点線、2時間ごとの太い縦線 */}
+        {Array.from({ length: 25 }, (_, h) => (
+          <div
+            key={h}
+            className="absolute inset-y-0"
+            style={{
+              left: `${(h / 24) * 100}%`,
+              borderLeft: h % 2 === 0 ? `${mm(0.5)} solid #666` : `${mm(0.2)} dotted #aaa`,
+              opacity: h === 0 || h === 24 ? 0 : 1,
+            }}
+          />
+        ))}
+        {/* 区間 */}
+        {pieces.map((p) => {
+          const wMm = ((p.endMin - p.startMin) / 60) * (GRID_W / 24);
+          const narrow = wMm < 6.5 && p.lane === "full";
+          const hl = p.segment.is_highlight;
+          return (
+            <button
+              key={p.key}
+              type="button"
+              data-piece
+              disabled={!canEdit}
+              aria-label={`${p.segment.start}から${p.segment.end} ${p.segment.content}`}
+              onClick={(e) => interactive?.onEditSegment(day.date, p.index, { x: e.clientX, y: e.clientY })}
+              className="absolute flex items-center justify-center overflow-hidden border text-center"
+              style={{
+                left: `${(p.startMin / 1440) * 100}%`,
+                width: `${((p.endMin - p.startMin) / 1440) * 100}%`,
+                top: p.lane === "bottom" ? "50%" : "0",
+                height: p.lane === "full" ? "100%" : "50%",
+                background: hl ? "#fee2e2" : p.segment.is_sleep ? "#dbeafe" : "#e8f0fe",
+                borderColor: hl ? "#f87171" : "#7c8fb8",
+                color: hl ? "#dc2626" : "#111",
+                fontWeight: hl ? 700 : 400,
+                fontSize: p.lane === "full" ? pt(7.5) : pt(6),
+                lineHeight: 1.1,
+                writingMode: narrow ? "vertical-rl" : undefined,
+                cursor: canEdit ? "pointer" : "default",
+              }}
+            >
+              {p.text}
+            </button>
+          );
+        })}
+        {/* ドラッグ中の選択範囲、ホバー位置 */}
+        {sel && (
+          <div className="pointer-events-none absolute inset-y-0 border-2 border-brand-600 bg-brand-500/25" style={{ left: `${(sel.start / 1440) * 100}%`, width: `${((sel.end - sel.start) / 1440) * 100}%` }} />
+        )}
+        {hover !== null && !sel && !dragging && (
+          <div className="pointer-events-none absolute inset-y-0 bg-brand-500/15" style={{ left: `${(hover / 1440) * 100}%`, width: `${(15 / 1440) * 100}%` }} />
+        )}
+      </div>
+
+      {/* 右端の2列 */}
+      <div className="flex items-center justify-center border border-gray-500 bg-white" style={{ width: mm(COL_MOOD), height: mm(height), fontSize: pt(8) }}>
+        {day.summary?.day_mood != null ? `${day.summary.day_mood}%` : ""}
+      </div>
+      <div className="relative border border-gray-500 bg-white" style={{ width: mm(COL_SLEEP), height: mm(height) }}>
+        {/* 睡眠（左上）と排便（右下）を分ける斜線。左下から右上へ */}
+        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" y1="100" x2="100" y2="0" stroke="#555" strokeWidth="0.7" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <span className="absolute left-1 top-0.5" style={{ fontSize: Math.abs(day.sleep_hours) >= 10 ? pt(6.5) : pt(8) }}>
+          {day.sleep_hours > 0 ? day.sleep_hours.toFixed(1) : ""}
+        </span>
+      </div>
+    </div>
+  );
+}
