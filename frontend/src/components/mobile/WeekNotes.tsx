@@ -81,7 +81,7 @@ export function WeekNotes({ week, today }: Props) {
 
       {locked ? (
         <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700">
-          完成済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）。閲覧と印刷のみできます。
+          確定済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）。閲覧と印刷のみできます。
         </p>
       ) : (
         <div>
