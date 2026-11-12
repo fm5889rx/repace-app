@@ -21,6 +21,8 @@ import { mdWithWeekday } from "@/lib/date";
 
 interface Props {
   day: DayData;
+  /** 今日か（見出しに「今日」のバッジを出す。W-06 と同じ） */
+  isToday?: boolean;
   readOnly: boolean;
   onAddActivity: () => void;
   onUnsavedChange: (unsaved: boolean) => void;
@@ -29,7 +31,7 @@ interface Props {
 const MEAL_ORDER: MealKey[] = ["breakfast", "lunch", "snack", "dinner", "alcohol"];
 const MEAL_LABEL: Record<MealKey, string> = { breakfast: "朝食", lunch: "昼食", snack: "間食", dinner: "夕食", alcohol: "飲酒" };
 
-export function DayPanel({ day, readOnly, onAddActivity, onUnsavedChange }: Props) {
+export function DayPanel({ day, isToday, readOnly, onAddActivity, onUnsavedChange }: Props) {
   const { saveSummary, notify } = useAppStore();
   const s: DaySummary | null = day.summary;
   const [meals, setMeals] = useState<Record<MealKey, string>>({
@@ -94,9 +96,13 @@ export function DayPanel({ day, readOnly, onAddActivity, onUnsavedChange }: Prop
   return (
     <div className="space-y-3 p-3 text-sm">
       {/* 見出し: 選択中の日付の行（左端のアクセントバー・淡いティールの背景）と同じ色でつなぐ */}
-      <div className="flex items-start justify-between gap-2 rounded-r-lg border-l-4 border-teal-600 bg-teal-50/70 px-3 py-2">
+      <div className="flex items-start justify-between gap-2 rounded-r-lg border-l-4 border-teal-deep bg-teal-50/70 px-3 py-2">
         <div>
-          <h2 className="text-base font-bold">{mdWithWeekday(day.date)} の記録</h2>
+          <h2 className="flex items-center gap-2 text-base font-bold">
+            {mdWithWeekday(day.date)}
+            {isToday && <span className="rounded-full bg-warm-200 px-2 py-0.5 text-[11px] font-normal text-ink">今日</span>}
+            <span className="font-normal text-muted">の記録</span>
+          </h2>
           <p className="text-xs text-muted">睡眠時間 {day.sleep_hours.toFixed(1)} 時間（自動）</p>
         </div>
         {!readOnly && (

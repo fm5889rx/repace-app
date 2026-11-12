@@ -11,7 +11,7 @@
  * - 下段: 1日の出来事（日記。左半分）と食事（右半分。朝・昼・間食・夜の順、飲酒は夜の後ろ）、今週の目標・所感、体調グラフ。
  * - 日記・食事の枠と所感の枠は、文字サイズ（pt）を指定できる（W-05 が、1ページに収まるまで段階的に下げる）。
  * - interactive を渡すと、行の日付のクリック、空き時間のドラッグ、区間のクリックを受け付ける（W-03 だけ）。
- * tone="screen"（W-03）: 画面での視認性と操作性を優先し、罫線をやわらかいグレー（slate）にし、行動の区間は
+ * tone="screen"（W-03）: 画面での視認性と操作性を優先し、罫線をやわらかいグレー（stone。W-06 と同じ温かみのある色）にし、行動の区間は
  *   上下に余白のある角丸カード（ホバーで浮き上がる）、選択中の日付の行は淡いティールの背景と左端のアクセントバーにする。
  *   tone="paper"（W-05。既定）: 原紙どおりの忠実なレイアウト（黒に近い罫線、セルいっぱいの区間）。
  * バージョン表記は A4 シートの中には印字しない（設計書 3.6）。
@@ -56,7 +56,7 @@ interface Palette {
 }
 const PALETTE: Record<SheetTone, Palette> = {
   paper: { box: "#000", line: "#6b7280", strong: "#666", dot: "#aaa", ink: "#000", sub: "#6b7280", diag: "#555" },
-  screen: { box: "#cbd5e1", line: "#e2e8f0", strong: "#cbd5e1", dot: "#e2e8f0", ink: "#1e293b", sub: "#64748b", diag: "#cbd5e1" },
+  screen: { box: "#d6d3d1", line: "#e7e5e4", strong: "#d6d3d1", dot: "#e7e5e4", ink: "#292524", sub: "#78716c", diag: "#d6d3d1" },
 };
 
 interface Props {
@@ -137,7 +137,7 @@ export function Sheet({ tone = "paper", week, bodyPt = 9, notePt = 9, goalSlot, 
 
       {/* 今週の目標 */}
       <div className="absolute flex overflow-hidden border" style={{ left: mm(BODY_L), top: mm(101.9), width: mm(151), height: mm(12), borderColor: K.box, borderRadius: screen ? mm(1.5) : 0 }}>
-        <div className="flex shrink-0 items-center justify-center border-r text-center" style={{ width: mm(30), fontSize: pt(7), lineHeight: 1.25, borderColor: K.box, background: screen ? "#f8fafc" : undefined }}>
+        <div className="flex shrink-0 items-center justify-center border-r text-center" style={{ width: mm(30), fontSize: pt(7), lineHeight: 1.25, borderColor: K.box, background: screen ? "#fafaf9" : undefined }}>
           1日の出来事を<br />1件でまとめましょう。
         </div>
         <div className="flex flex-1 items-center px-1" style={{ fontSize: pt(9) }}>
@@ -226,11 +226,11 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
         aria-label={`${md(day.date)}の記録を開く`}
         className={`relative flex shrink-0 items-center justify-center border font-bold ${
           selected ? (screen ? "bg-teal-50/70" : "bg-brand-100") : "bg-white"
-        } ${interactive ? (screen ? "cursor-pointer hover:bg-slate-50" : "cursor-pointer hover:bg-brand-50") : "cursor-default"}`}
+        } ${interactive ? (screen ? "cursor-pointer hover:bg-stone-50" : "cursor-pointer hover:bg-brand-50") : "cursor-default"}`}
         style={{ width: mm(LABEL_W), height: mm(height), fontSize: pt(8), color, borderColor: K.line }}
       >
         {/* 選択中の行: 左端の太いアクセントバー（右の日パネルの見出しと同じ色） */}
-        {screen && selected && <span className="absolute inset-y-0 left-0 w-1 bg-teal-600" aria-hidden="true" />}
+        {screen && selected && <span className="absolute inset-y-0 left-0 w-1 bg-teal-deep" aria-hidden="true" />}
         {dayOfMonth(day.date)} 日({weekdayJa(day.date)})
       </button>
 
@@ -298,21 +298,22 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
               aria-label={`${p.segment.start}から${p.segment.end} ${p.segment.content}`}
               onClick={(e) => (interactive?.readOnly ? interactive.onLockedAttempt() : interactive?.onEditSegment(day.date, p.index, { x: e.clientX, y: e.clientY }))}
               className={`absolute flex items-center justify-center overflow-hidden border text-center ${
-                screen ? "rounded-md shadow-xs transition-all duration-150 hover:z-10 hover:-translate-y-px hover:shadow-md" : ""
+                screen ? "rounded-lg shadow-xs transition-all duration-150 hover:z-10 hover:-translate-y-px hover:shadow-md" : ""
               }`}
               style={{
                 ...(screen
                   ? {
                       // 上下に少し余白を持たせた角丸カード
-                      left: `calc(${(p.startMin / 1440) * 100}% + 1px)`,
-                      width: `calc(${((p.endMin - p.startMin) / 1440) * 100}% - 2px)`,
-                      top: p.lane === "bottom" ? "calc(50% + 1px)" : p.lane === "top" ? "2px" : "3px",
-                      height: p.lane === "full" ? "calc(100% - 6px)" : "calc(50% - 3px)",
-                      background: hl ? "#fef2f2" : p.segment.is_sleep ? "#e0f2fe" : "#ccfbf1",
-                      borderColor: hl ? "#fca5a5" : p.segment.is_sleep ? "#bae6fd" : "#99f6e4",
+                      left: `calc(${(p.startMin / 1440) * 100}% + 2px)`,
+                      width: `calc(${((p.endMin - p.startMin) / 1440) * 100}% - 4px)`,
+                      top: p.lane === "bottom" ? "calc(50% + 1px)" : p.lane === "top" ? "2px" : "4px",
+                      height: p.lane === "full" ? "calc(100% - 8px)" : "calc(50% - 3px)",
+                      // W-06 のカードと同じ配色: 睡眠は淡いブルーグレー（brand-50）、ほかは白、強調は淡い赤
+                      background: hl ? "#fef2f2" : p.segment.is_sleep ? "var(--color-brand-50)" : "#ffffff",
+                      borderColor: hl ? "#fecaca" : p.segment.is_sleep ? "var(--color-brand-200)" : "#d6d3d1",
                       // 強調は、淡い赤の背景＋赤のアクセント枠線（左端を太く）
                       borderLeft: hl ? "3px solid #ef4444" : undefined,
-                      color: hl ? "#b91c1c" : p.segment.is_sleep ? "#0c4a6e" : "#115e59",
+                      color: hl ? "#b91c1c" : "#292524",
                     }
                   : {
                       left: `${(p.startMin / 1440) * 100}%`,
@@ -330,7 +331,7 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
                 cursor: canEdit ? "pointer" : interactive?.readOnly ? "not-allowed" : "default",
               }}
             >
-              {p.text}
+              {screen && p.segment.is_sleep && p.text && !narrow && p.lane === "full" && wMm >= 14 ? `🌙 ${p.text}` : p.text}
             </button>
           );
         })}

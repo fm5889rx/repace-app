@@ -21,6 +21,7 @@
   --color-warm-50: #fdf6e9;
   --color-warm-200: #f3dfb3;
   --color-danger: #c53a3a;
+  --color-teal-deep: #1e6f64; /* 深いティール（選択中の行のバー、選択中のタグ） */
   --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP",
     system-ui, sans-serif;
 }

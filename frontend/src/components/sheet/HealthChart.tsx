@@ -24,7 +24,7 @@ const PT = 14;
 const PB = 40; // 下（曜日と凡例）
 
 export function HealthChart({ days, soft }: Props) {
-  const grid = soft ? { major: "#cbd5e1", minor: "#e2e8f0", frame: "#94a3b8", text: "#475569" } : { major: "#999", minor: "#ddd", frame: "#333", text: "#333" };
+  const grid = soft ? { major: "#d6d3d1", minor: "#e7e5e4", frame: "#a8a29e", text: "#57534e" } : { major: "#999", minor: "#ddd", frame: "#333", text: "#333" };
   const n = days.length;
   const xAt = (i: number) => PL + ((W - PL - PR) * (i + 0.5)) / n;
   // 縦軸は 10〜100 を上下に並べる（100 が上端、10 が下端）

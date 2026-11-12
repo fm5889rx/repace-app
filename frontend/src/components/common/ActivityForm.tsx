@@ -156,7 +156,7 @@ export function ActivityForm({ mode, initial, daySegments, editIndex, variant, p
               <button
                 type="button"
                 onClick={() => (organize ? undefined : pick(p))}
-                className={`min-h-9 rounded-full border px-3 text-sm ${content === p.name ? "border-brand-600 bg-brand-600 font-bold text-white" : "border-gray-400 bg-surface"}`}
+                className={`min-h-9 rounded-full border px-3 text-sm ${content === p.name ? "border-teal-deep bg-teal-deep font-bold text-white" : "border-gray-400 bg-surface"}`}
               >
                 {p.name}
               </button>
