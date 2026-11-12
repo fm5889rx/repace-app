@@ -1,0 +1,162 @@
+"use client";
+
+/**
+ * 【新規作成】frontend/src/components/preview/PreviewScreen.tsx
+ * W-05 PDFプレビュー画面（/preview?date=YYYY-MM-DD。設計書 F-07・F-08）。
+ * - プレミアムアクセス（has_premium_access が true）: A4 横向き1ページの記録表を表示し、印刷（PDFとして保存）できる。
+ * - 一般アクセス（false）: 記録表を描画せず、ロック画面（招待コード入力・決済準備中）を出す。
+ * - 上の帯（印刷されない）: 戻る、週の移動（今日を含む週まで）、カレンダー、完成済みの表示、バージョン、印刷ボタン。
+ *   画面上部に、デバッグ用の表示切替（プレミアム版／一般ユーザー版）を仮設置している（先行UIの確認用）。
+ * - 1ページ厳守: シートは用紙どおりの寸法（277mm × 194mm）。日記・食事の枠と所感の枠は、あふれる場合だけ
+ *   文字サイズを 9pt から 6pt まで 0.5pt ずつ下げる（描画後に高さを測って判定。画面と印刷で同じ結果）。
+ * - 画面の縮小は表示だけで、印刷では解除する。スマホは幅に合わせて縮小し、ズームボタンで拡大できる。
+ */
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useAppStore } from "@/store/AppStore";
+import { useRequireAuth } from "@/components/common/useAuthGuard";
+import { useWeekNav } from "@/components/common/useWeekNav";
+import { PX_PER_MM, SHEET_H_PX, SHEET_W_PX, useFitScale } from "@/components/common/useFitScale";
+import { CalendarModal } from "@/components/common/CalendarModal";
+import { VersionLabel } from "@/components/common/VersionLabel";
+import { Checking } from "@/components/auth/AuthParts";
+import { Sheet } from "@/components/sheet/Sheet";
+import { LockScreen } from "./LockScreen";
+import { Snackbar } from "@/components/common/Snackbar";
+import { addDays, md, mdWithWeekday } from "@/lib/date";
+import type { WeekData } from "@/types/api";
+
+const STEPS = [9, 8.5, 8, 7.5, 7, 6.5, 6];
+
+/** 内容が変わったら文字サイズの判定をやり直すための署名。 */
+function signature(w: WeekData): string {
+  return JSON.stringify([w.start_date, w.weekly_goal, w.weekly_reflection, w.days.map((d) => d.summary && [d.summary.diary, d.summary.breakfast, d.summary.lunch, d.summary.snack, d.summary.dinner, d.summary.alcohol])]);
+}
+
+/** 文字サイズの自動縮小つきのシート。あふれなくなるまで、標準 9pt から段階的に下げる。 */
+function FittedSheet({ week }: { week: WeekData }) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
+  const [bodyIdx, setBodyIdx] = useState(0);
+  const [noteIdx, setNoteIdx] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (el && el.scrollHeight > el.clientHeight + 1 && bodyIdx < STEPS.length - 1) setBodyIdx((i) => i + 1);
+    const nt = noteRef.current;
+    if (nt && nt.scrollHeight > nt.clientHeight + 1 && noteIdx < STEPS.length - 1) setNoteIdx((i) => i + 1);
+  }, [bodyIdx, noteIdx]);
+
+  return <Sheet week={week} bodyPt={STEPS[bodyIdx]} notePt={STEPS[noteIdx]} bodyRef={bodyRef} noteRef={noteRef} />;
+}
+
+export function PreviewScreen() {
+  const { allowed, user } = useRequireAuth();
+  const { setPremium } = useAppStore();
+  const params = useSearchParams();
+  const { today } = useAppStore();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [calendar, setCalendar] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const q = params.get("date");
+  const date = picked ?? (q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : today);
+  const nav = useWeekNav(date > addDays(today, 7) ? today : date);
+  const { week } = nav;
+  const premium = user?.has_premium_access ?? false;
+  const [fitRef, fitScale] = useFitScale(true);
+  const [fitMobileRef, fitMobileScale] = useFitScale(false);
+  const sig = useMemo(() => signature(week), [week]);
+
+  if (!allowed) return <Checking />;
+
+  const goWeek = (d: string) => setPicked(d);
+  const canNext = nav.canNextWeek;
+  const printNow = () => {
+    const prev = document.title;
+    document.title = `RePace_${week.start_date}_週`;
+    window.print();
+    document.title = prev;
+  };
+
+  return (
+    <div className="rp-print-page flex min-h-dvh flex-col bg-gray-200">
+      {/* 上の帯（印刷されない） */}
+      <div className="rp-no-print sticky top-0 z-30 border-b border-line bg-surface">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
+          <Link href={`/?date=${week.start_date}`} className="flex min-h-11 items-center rounded-lg border border-gray-400 px-3 text-sm hover:bg-brand-50">‹ 戻る<span className="hidden md:inline">（記録へ）</span></Link>
+          <button type="button" aria-label="前の週" onClick={() => goWeek(nav.prevWeekDate)} className="min-h-11 min-w-11 rounded-lg border border-gray-400 text-lg hover:bg-brand-50">‹</button>
+          <button type="button" aria-label="週を選ぶ（カレンダー）" onClick={() => setCalendar(true)} className="min-h-11 rounded-lg border border-brand-200 bg-brand-50 px-3 text-sm font-bold">
+            <span className="hidden md:inline">{mdWithWeekday(week.start_date)} 〜 {mdWithWeekday(week.end_date)}</span>
+            <span className="md:hidden">{md(week.start_date)}〜{md(week.end_date)}</span>
+          </button>
+          <button type="button" aria-label="次の週" disabled={!canNext} onClick={() => goWeek(nav.nextWeekDate)} className="min-h-11 min-w-11 rounded-lg border border-gray-400 text-lg hover:bg-brand-50 disabled:opacity-30">›</button>
+          {week.is_confirmed && (
+            <span className="hidden rounded-xl bg-gray-100 px-3 py-2 text-sm text-muted md:inline">完成済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）</span>
+          )}
+          <span className="ml-auto flex items-center gap-2">
+            <VersionLabel />
+            {premium && (
+              <button type="button" onClick={printNow} className="min-h-11 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700">
+                印刷<span className="hidden md:inline">（PDFとして保存）</span>
+              </button>
+            )}
+          </span>
+        </div>
+        {/* デバッグ用の表示切替（先行UIの確認用の仮設置） */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-yellow-400 bg-yellow-50 px-3 py-1.5 text-xs">
+          <span className="font-bold text-yellow-900">デバッグ: プレビュー表示切替</span>
+          <label className="flex min-h-8 items-center gap-1">
+            <input type="radio" name="dbg-premium" checked={premium} onChange={() => setPremium(true)} />プレミアム版（A4シート）
+          </label>
+          <label className="flex min-h-8 items-center gap-1">
+            <input type="radio" name="dbg-premium" checked={!premium} onChange={() => setPremium(false)} />一般ユーザー版（ロック画面）
+          </label>
+        </div>
+      </div>
+
+      {premium ? (
+        <>
+          {/* PC: 幅と高さに収めて中央に表示 */}
+          <div ref={fitRef} className="rp-print-frame hidden flex-1 items-start justify-center overflow-auto p-3 md:flex" style={{ height: "calc(100dvh - 140px)" }}>
+            <div style={{ width: SHEET_W_PX * fitScale, height: SHEET_H_PX * fitScale }} className="rp-print-wrap shrink-0 shadow-xl">
+              <div className="rp-print-root origin-top-left" style={{ transform: `scale(${fitScale})`, width: `${277 * PX_PER_MM}px` }}>
+                <FittedSheet key={sig} week={week} />
+              </div>
+            </div>
+          </div>
+          {/* スマホ: 幅に合わせて縮小。ズームボタンとピンチで拡大 */}
+          <div className="rp-print-frame flex flex-1 flex-col md:hidden">
+            <div ref={fitMobileRef} className="rp-print-frame overflow-auto p-2" style={{ maxHeight: "calc(100dvh - 190px)" }}>
+              <div style={{ width: SHEET_W_PX * fitMobileScale * zoom, height: SHEET_H_PX * fitMobileScale * zoom }} className="rp-print-wrap shrink-0 shadow-lg">
+                <div className="rp-print-root origin-top-left" style={{ transform: `scale(${fitMobileScale * zoom})`, width: `${277 * PX_PER_MM}px` }}>
+                  <FittedSheet key={`m-${sig}`} week={week} />
+                </div>
+              </div>
+            </div>
+            <p className="rp-no-print px-3 pt-1 text-center text-xs text-muted">紙1枚の全体（横幅にぴったり）。ピンチやボタンで拡大できます。</p>
+            <div className="rp-no-print fixed bottom-4 right-3 z-30 flex gap-2">
+              {[{ l: "−", f: () => setZoom((z) => Math.max(1, z - 0.5)), a: "縮小" }, { l: "＋", f: () => setZoom((z) => Math.min(4, z + 0.5)), a: "拡大" }, { l: "全体", f: () => setZoom(1), a: "全体表示に戻す" }].map((b) => (
+                <button key={b.l} type="button" aria-label={b.a} onClick={b.f} className="min-h-11 min-w-11 rounded-xl border border-gray-400 bg-surface px-3 text-sm font-bold shadow">{b.l}</button>
+              ))}
+            </div>
+          </div>
+          <p className="rp-no-print hidden px-3 pb-2 text-center text-xs text-muted md:block">
+            印刷ダイアログで「用紙サイズ: A4」「向き: 横」「余白: なし／標準」「背景のグラフィック: オン」を確認してください。（画面のみ。印刷されません）
+          </p>
+        </>
+      ) : (
+        <LockScreen backHref={`/?date=${week.start_date}`} />
+      )}
+
+      <Snackbar />
+      <CalendarModal
+        open={calendar}
+        selected={week.start_date}
+        max={nav.maxDate}
+        onSelect={(d) => { setCalendar(false); goWeek(d); }}
+        onClose={() => setCalendar(false)}
+      />
+    </div>
+  );
+}

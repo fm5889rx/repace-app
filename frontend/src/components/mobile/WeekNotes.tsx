@@ -1,0 +1,117 @@
+"use client";
+
+/**
+ * 【新規作成】frontend/src/components/mobile/WeekNotes.tsx
+ * W-06 の最下部: 今週の目標（40文字）・今週の所感（250文字）と、週の確定ボタン（F-10・F-11）。
+ * その週に共通の内容で、どの日の画面でも同じ内容を表示する。残り文字数だけを表示する（枠の色は変えない）。
+ * 保存は入力の確定（フォーカスが外れたとき）。上限を超えている間は保存しない。
+ * 確定ボタンは、週の最終日以降で、所感が入力されているときだけ押せる。押すと確認ダイアログを出し、
+ * 確定後はその週のすべてが読み取り専用になる（取り消しはできない）。
+ * 週が変わったときは、親が key（週の開始日）を変えて作り直す。
+ */
+import { useState } from "react";
+import type { WeekData } from "@/types/api";
+import { useAppStore } from "@/store/AppStore";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
+import { md } from "@/lib/date";
+
+interface Props {
+  week: WeekData;
+  today: string;
+}
+
+export function WeekNotes({ week, today }: Props) {
+  const { saveNotes, confirmWeek, notify } = useAppStore();
+  const [goal, setGoal] = useState(week.weekly_goal ?? "");
+  const [reflection, setReflection] = useState(week.weekly_reflection ?? "");
+  const [asking, setAsking] = useState(false);
+
+  const locked = week.is_confirmed;
+  const atEnd = today >= week.end_date;
+  const hasReflection = reflection.trim() !== "";
+  const canConfirm = !locked && atEnd && hasReflection && countChars(reflection) <= REFLECTION_LIMIT;
+  const why = locked ? null : !atEnd ? `${md(week.end_date)}（最終日）から完成できます` : !hasReflection ? "所感を入力すると押せます" : null;
+
+  const count = (v: string, limit: number) => {
+    const left = limit - countChars(v);
+    return left >= 0 ? <span className="text-xs text-muted">残り {left} 文字</span> : <span className="text-xs font-bold text-danger">超過 {-left} 文字</span>;
+  };
+  const commit = (patch: { weekly_goal?: string | null; weekly_reflection?: string | null }, v: string, limit: number) => {
+    if (countChars(v) > limit) return;
+    saveNotes(week.start_date, patch);
+    notify("保存しました");
+  };
+
+  return (
+    <section aria-label="今週の目標・所感" className="space-y-3 border-t border-line-soft bg-surface px-4 py-4">
+      <div>
+        <div className="mb-1 flex items-center justify-between">
+          <label htmlFor="m-goal" className="text-sm font-bold">今週の目標（40字）</label>
+          {count(goal, GOAL_LIMIT)}
+        </div>
+        <input
+          id="m-goal"
+          value={goal}
+          disabled={locked}
+          onChange={(e) => setGoal(e.target.value)}
+          onBlur={() => commit({ weekly_goal: goal === "" ? null : goal }, goal, GOAL_LIMIT)}
+          className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base disabled:bg-gray-100"
+        />
+      </div>
+      <div>
+        <div className="mb-1 flex items-center justify-between">
+          <label htmlFor="m-ref" className="text-sm font-bold">今週の所感（250字）</label>
+          {count(reflection, REFLECTION_LIMIT)}
+        </div>
+        <textarea
+          id="m-ref"
+          rows={4}
+          value={reflection}
+          disabled={locked}
+          placeholder="気がついたことを書き出しましょう"
+          onChange={(e) => setReflection(e.target.value)}
+          onBlur={() => commit({ weekly_reflection: reflection === "" ? null : reflection }, reflection, REFLECTION_LIMIT)}
+          className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-base leading-6 disabled:bg-gray-100"
+        />
+      </div>
+
+      {locked ? (
+        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700">
+          完成済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）。閲覧と印刷のみできます。
+        </p>
+      ) : (
+        <div>
+          <button
+            type="button"
+            disabled={!canConfirm}
+            onClick={() => setAsking(true)}
+            className="min-h-12 w-full rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700 disabled:bg-gray-300 disabled:text-gray-500"
+          >
+            所感を保存してこの週を完成させる
+          </button>
+          {why && <p className="mt-1.5 text-center text-xs text-muted">{why}</p>}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={asking}
+        title="この週を完成させます"
+        message={
+          <>
+            <p>完成すると、この週の記録は変更できなくなります（表示と印刷はできます）。よろしいですか？</p>
+            <p className="mt-2">最終日の夜までの行動（〜24:00）は入力しましたか？ 完成後は追加できません。</p>
+          </>
+        }
+        confirmLabel="完成させる"
+        onConfirm={() => {
+          saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection });
+          confirmWeek(week.start_date);
+          setAsking(false);
+          notify("この週を完成させました");
+        }}
+        onCancel={() => setAsking(false)}
+      />
+    </section>
+  );
+}
