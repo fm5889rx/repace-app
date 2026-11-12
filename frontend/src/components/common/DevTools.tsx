@@ -8,6 +8,7 @@
  * API をつなぐ段階で、このファイルごと外す。
  */
 import { useState } from "react";
+import Link from "next/link";
 import { MOCK_TODAY_OPTIONS, SCENARIO_LABELS, type ScenarioName } from "@/mocks/rePaceMockData";
 import { useAppStore } from "@/store/AppStore";
 
@@ -62,6 +63,12 @@ export function DevTools() {
             {s.user && (
               <button type="button" onClick={s.logout} className="rounded border border-gray-300 px-2 py-1.5 hover:bg-gray-50">ログアウト</button>
             )}
+          </div>
+          <p className="mt-3 mb-1 font-bold">画面を確認する</p>
+          <div className="flex flex-wrap gap-1.5">
+            <Link href="/?date=2026-10-26" className="rounded border border-gray-300 px-2 py-1.5 hover:bg-gray-50">確定済みの週（10/26）</Link>
+            <Link href="/no-such-page" className="rounded border border-gray-300 px-2 py-1.5 hover:bg-gray-50">404</Link>
+            <Link href="/forbidden" className="rounded border border-gray-300 px-2 py-1.5 hover:bg-gray-50">403</Link>
           </div>
           <p className="mt-2 text-[11px] text-muted">招待コード（検証用）: REPACE2026</p>
         </div>

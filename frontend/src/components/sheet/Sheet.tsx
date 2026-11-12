@@ -29,6 +29,8 @@ export interface SheetInteractive {
   onDragCreate: (date: string, startMin: number, endMin: number, at: { x: number; y: number }) => void;
   /** 区間のクリック（編集） */
   onEditSegment: (date: string, index: number, at: { x: number; y: number }) => void;
+  /** 確定済みの週の編集を試みた（スナックバーで知らせる） */
+  onLockedAttempt: () => void;
   /** ドラッグ中の選択範囲の見た目（親が持つ） */
   selection: { date: string; start: number; end: number } | null;
 }
@@ -203,8 +205,12 @@ function DayRow({ day, top, height, interactive }: { day: DayData; top: number; 
       <div
         ref={gridRef}
         className={`relative border-y border-gray-500 ${selected ? "bg-brand-50" : "bg-white"}`}
-        style={{ width: mm(GRID_W), height: mm(height), touchAction: canEdit ? "none" : undefined, cursor: canEdit ? "crosshair" : undefined }}
+        style={{ width: mm(GRID_W), height: mm(height), touchAction: canEdit ? "none" : undefined, cursor: canEdit ? "crosshair" : interactive?.readOnly ? "not-allowed" : undefined }}
         onPointerDown={(e) => {
+          if (interactive?.readOnly) {
+            interactive.onLockedAttempt();
+            return;
+          }
           if (!canEdit) return;
           if ((e.target as HTMLElement).closest("[data-piece]")) return;
           interactive!.onSelectDay(day.date);
@@ -255,9 +261,9 @@ function DayRow({ day, top, height, interactive }: { day: DayData; top: number; 
               key={p.key}
               type="button"
               data-piece
-              disabled={!canEdit}
+              disabled={!interactive}
               aria-label={`${p.segment.start}から${p.segment.end} ${p.segment.content}`}
-              onClick={(e) => interactive?.onEditSegment(day.date, p.index, { x: e.clientX, y: e.clientY })}
+              onClick={(e) => (interactive?.readOnly ? interactive.onLockedAttempt() : interactive?.onEditSegment(day.date, p.index, { x: e.clientX, y: e.clientY }))}
               className="absolute flex items-center justify-center overflow-hidden border text-center"
               style={{
                 left: `${(p.startMin / 1440) * 100}%`,
@@ -271,7 +277,7 @@ function DayRow({ day, top, height, interactive }: { day: DayData; top: number; 
                 fontSize: p.lane === "full" ? pt(7.5) : pt(6),
                 lineHeight: 1.1,
                 writingMode: narrow ? "vertical-rl" : undefined,
-                cursor: canEdit ? "pointer" : "default",
+                cursor: canEdit ? "pointer" : interactive?.readOnly ? "not-allowed" : "default",
               }}
             >
               {p.text}

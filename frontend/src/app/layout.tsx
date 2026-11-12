@@ -7,6 +7,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppStoreProvider } from "@/store/AppStore";
 import { DevTools } from "@/components/common/DevTools";
+import { NavTracker } from "@/components/common/NavTracker";
 
 export const metadata: Metadata = {
   title: "RePace",
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <AppStoreProvider>
+          <NavTracker />
           {children}
           <DevTools />
         </AppStoreProvider>

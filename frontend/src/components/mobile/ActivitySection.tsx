@@ -28,7 +28,7 @@ interface Props {
 type Editing = { kind: "add"; anchor: string; start: string } | { kind: "edit"; index: number } | null;
 
 export function ActivitySection({ date, segments, sleepHours, readOnly, onFormChange }: Props) {
-  const { saveSegments, notify } = useAppStore();
+  const { saveSegments, notify, notifyLocked } = useAppStore();
   const [open, setOpen] = useState(true);
   const [editing, setEditing] = useState<Editing>(null);
   const [dirty, setDirty] = useState(false);
@@ -144,11 +144,10 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
                 {!editingThis && (
                   <button
                     type="button"
-                    disabled={readOnly}
-                    onClick={() => changeEditing({ kind: "edit", index: r.index })}
+                    onClick={() => (readOnly ? notifyLocked() : changeEditing({ kind: "edit", index: r.index }))}
                     className={`block min-h-14 w-full rounded-xl border px-3 py-2 text-left ${
                       s.is_highlight ? "border-red-200 bg-red-50" : s.is_sleep ? "border-brand-200 bg-brand-50" : "border-line bg-surface"
-                    } disabled:cursor-default`}
+                    } ${readOnly ? "cursor-not-allowed" : ""}`}
                   >
                     <div className={`text-xs ${s.is_highlight ? "font-bold text-red-700" : "text-muted"}`}>{s.start}〜{s.end}</div>
                     <div className={`text-sm ${s.is_highlight ? "font-bold text-red-700" : ""}`}>
@@ -172,7 +171,7 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
             </button>
           )}
           {form("tail")}
-          {readOnly && <p className="text-xs text-muted">完成済みの週のため、変更できません（閲覧と印刷のみ）。</p>}
+          {readOnly && <p className="text-xs text-muted">確定済みの週のため、変更できません（閲覧と印刷のみ）。</p>}
         </div>
       )}
       <ConfirmDialog
