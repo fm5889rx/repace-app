@@ -24,6 +24,9 @@ import { sleepHoursOf, sortSegments } from "@/lib/time";
 
 const STORAGE_KEY = "repace-mock-session";
 
+/** 確定済みの週を編集しようとしたとき（API なら 403／409 に当たる）のスナックバーの文言。 */
+export const LOCKED_WEEK_MESSAGE = "この週は確定済みのため編集できません";
+
 export type SnackKind = "success" | "error" | "info";
 export interface Snack {
   id: number;
@@ -52,12 +55,17 @@ interface AppStore {
   logout: () => void;
   /** 週の取得（R-01 に当たる）。日付を含む週を返す。記録のない週は空の書式 */
   getWeek: (date: string) => WeekData;
-  /** 1日の行動の置き換え（R-02 に当たる） */
-  saveSegments: (date: string, segments: Segment[]) => void;
+  /**
+   * 1日の行動の置き換え（R-02 に当たる）。確定済みの週には書き込まず、スナックバーで知らせて false を返す
+   * （画面全体は切り替えない）。下の saveSummary・saveNotes も同じ。
+   */
+  saveSegments: (date: string, segments: Segment[]) => boolean;
   /** サマリーの一部更新（R-03 に当たる） */
-  saveSummary: (date: string, patch: Partial<DaySummary>) => void;
+  saveSummary: (date: string, patch: Partial<DaySummary>) => boolean;
   /** 週の目標・所感の保存（R-04 に当たる） */
-  saveNotes: (startDate: string, notes: { weekly_goal?: string | null; weekly_reflection?: string | null }) => void;
+  saveNotes: (startDate: string, notes: { weekly_goal?: string | null; weekly_reflection?: string | null }) => boolean;
+  /** 確定済みの週を触ろうとしたときの通知（スナックバー。エラー扱いで、閉じるまで残す） */
+  notifyLocked: () => void;
   /** 週の確定（R-07 に当たる） */
   confirmWeek: (startDate: string) => void;
   /** 行動の選択肢の削除（P-02 に当たる） */
@@ -98,6 +106,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [snack, setSnack] = useState<Snack | null>(null);
   const snackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snackSeq = useRef(0);
+  // 書き込みの前に「確定済みの週か」を調べるため、最新の週のデータを ref でも持つ
+  const weeksRef = useRef(weeks);
+  useEffect(() => {
+    weeksRef.current = weeks;
+  }, [weeks]);
 
   // 起動時に、前回のログイン状態などを復元する（localStorage が使えなくても動く）。
   // 外部の保存領域（localStorage）を読む処理で、サーバー側の描画と合わせるため、読み込み後に状態へ入れる。
@@ -147,6 +160,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
   const weekStartDay = user?.week_start_day ?? 1;
 
+  const notifyLocked = useCallback(() => notify(LOCKED_WEEK_MESSAGE, "error"), [notify]);
+
+  /** 日付を含む週が確定済みか。 */
+  const isLocked = useCallback(
+    (date: string): boolean => weeksRef.current[weekStartOf(date, weekStartDay)]?.is_confirmed === true,
+    [weekStartDay],
+  );
+
   const getWeek = useCallback(
     (date: string): WeekData => {
       const start = weekStartOf(date, weekStartDay);
@@ -165,7 +186,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const saveSegments = useCallback(
-    (date: string, segments: Segment[]) => {
+    (date: string, segments: Segment[]): boolean => {
+      if (isLocked(date)) {
+        notifyLocked();
+        return false;
+      }
       const normalized = sortSegments(segments.map((s) => ({ ...s, content: normalizeContent(s.content) })));
       patchWeek(date, (w) => ({
         ...w,
@@ -183,12 +208,17 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         });
         return next;
       });
+      return true;
     },
-    [patchWeek],
+    [patchWeek, isLocked, notifyLocked],
   );
 
   const saveSummary = useCallback(
-    (date: string, patch: Partial<DaySummary>) => {
+    (date: string, patch: Partial<DaySummary>): boolean => {
+      if (isLocked(date)) {
+        notifyLocked();
+        return false;
+      }
       patchWeek(date, (w) => ({
         ...w,
         days: w.days.map((d) =>
@@ -205,15 +235,21 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
             : d,
         ),
       }));
+      return true;
     },
-    [patchWeek],
+    [patchWeek, isLocked, notifyLocked],
   );
 
   const saveNotes = useCallback(
-    (startDate: string, notes: { weekly_goal?: string | null; weekly_reflection?: string | null }) => {
+    (startDate: string, notes: { weekly_goal?: string | null; weekly_reflection?: string | null }): boolean => {
+      if (isLocked(startDate)) {
+        notifyLocked();
+        return false;
+      }
       patchWeek(startDate, (w) => ({ ...w, ...notes }));
+      return true;
     },
-    [patchWeek],
+    [patchWeek, isLocked, notifyLocked],
   );
 
   const confirmWeek = useCallback(
@@ -263,11 +299,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AppStore>(
     () => ({
       ready, user, today, scenario, presets, snack,
-      login, register, logout, getWeek, saveSegments, saveSummary, saveNotes, confirmWeek,
+      login, register, logout, getWeek, saveSegments, saveSummary, saveNotes, notifyLocked, confirmWeek,
       deletePreset, activate, setPremium, setScenario, setToday, resetMock, notify, dismissSnack,
     }),
     [ready, user, today, scenario, presets, snack, login, register, logout, getWeek, saveSegments,
-      saveSummary, saveNotes, confirmWeek, deletePreset, activate, setPremium, setScenario, setToday,
+      saveSummary, saveNotes, notifyLocked, confirmWeek, deletePreset, activate, setPremium, setScenario, setToday,
       resetMock, notify, dismissSnack],
   );
 

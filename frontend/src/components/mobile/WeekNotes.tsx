@@ -13,6 +13,7 @@ import { useState } from "react";
 import type { WeekData } from "@/types/api";
 import { useAppStore } from "@/store/AppStore";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
 import { md } from "@/lib/date";
 
@@ -45,6 +46,7 @@ export function WeekNotes({ week, today }: Props) {
 
   return (
     <section aria-label="今週の目標・所感" className="space-y-3 border-t border-line-soft bg-surface px-4 py-4">
+      <LockedOverlay locked={locked} className="space-y-3">
       <div>
         <div className="mb-1 flex items-center justify-between">
           <label htmlFor="m-goal" className="text-sm font-bold">今週の目標（40字）</label>
@@ -75,6 +77,7 @@ export function WeekNotes({ week, today }: Props) {
           className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-base leading-6 disabled:bg-gray-100"
         />
       </div>
+      </LockedOverlay>
 
       {locked ? (
         <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700">

@@ -18,6 +18,7 @@ import { VersionLabel } from "@/components/common/VersionLabel";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { CalendarModal } from "@/components/common/CalendarModal";
 import { Snackbar } from "@/components/common/Snackbar";
+import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { addDays, mdWithWeekday } from "@/lib/date";
 import { MoodSection } from "./MoodSection";
 import { ActivitySection } from "./ActivitySection";
@@ -194,8 +195,8 @@ export function MobileApp({ date, setDate }: Props) {
         onTouchStart={(e) => start(e, true)}
         onTouchEnd={(e) => end(e, nextDay, prevDay)}
       >
-        <div key={date} className={anim === "next" ? "rp-slide-next" : anim === "prev" ? "rp-slide-prev" : ""}>
-          <MoodSection date={date} summary={day.summary} readOnly={readOnly} />
+        <div key={`day-${date}`} className={anim === "next" ? "rp-slide-next" : anim === "prev" ? "rp-slide-prev" : ""}>
+          <LockedOverlay locked={readOnly}><MoodSection date={date} summary={day.summary} readOnly={readOnly} /></LockedOverlay>
           <ActivitySection
             date={date}
             segments={day.segments}
@@ -203,9 +204,9 @@ export function MobileApp({ date, setDate }: Props) {
             readOnly={readOnly}
             onFormChange={onFormChange}
           />
-          <MealDiarySection date={date} summary={day.summary} readOnly={readOnly} onUnsavedChange={setTextOver} />
+          <LockedOverlay locked={readOnly}><MealDiarySection date={date} summary={day.summary} readOnly={readOnly} onUnsavedChange={setTextOver} /></LockedOverlay>
         </div>
-        <WeekNotes key={week.start_date} week={week} today={nav.today} />
+        <WeekNotes key={`week-${week.start_date}`} week={week} today={nav.today} />
         <p className="px-4 pt-3 text-center text-xs text-muted">体調グラフは、PDFプレビュー（メニュー）で確認できます。</p>
       </main>
 

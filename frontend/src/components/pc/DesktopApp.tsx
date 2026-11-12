@@ -21,6 +21,7 @@ import { PX_PER_MM, SHEET_H_PX, SHEET_W_PX, useFitScale } from "@/components/com
 import { VersionLabel } from "@/components/common/VersionLabel";
 import { CalendarModal } from "@/components/common/CalendarModal";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { ActivityForm } from "@/components/common/ActivityForm";
 import { Sheet, type SheetInteractive } from "@/components/sheet/Sheet";
 import { DayPanel } from "./DayPanel";
@@ -90,7 +91,7 @@ type Pop =
 
 /** 週ごとの作業領域（シート・日パネル・ステータスバー）。週が変わると作り直す（下書きを破棄）。 */
 function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: WeekData; today: string; date: string; onUnsavedChange: (u: boolean) => void; guard: (a: () => void) => void }) {
-  const { saveSegments, saveNotes, confirmWeek, notify, snack, dismissSnack } = useAppStore();
+  const { saveSegments, saveNotes, confirmWeek, notify, notifyLocked, snack, dismissSnack } = useAppStore();
   const [fitRef, scale] = useFitScale(true, 0.6);
   const initialDay = week.days.some((d) => d.date === date) ? date : week.days[0].date;
   const [selected, setSelected] = useState<string>(initialDay);
@@ -119,6 +120,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
   const interactive: SheetInteractive = {
     selectedDate: selected,
     readOnly: locked,
+    onLockedAttempt: notifyLocked,
     selection,
     onSelectDay: (d) => guard(() => { setSelected(d); }),
     onDragCreate: (d, start, end, at) => {
@@ -158,7 +160,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                 week={week}
                 interactive={interactive}
                 goalSlot={
-                  <div className="flex w-full items-center gap-1">
+                  <LockedOverlay locked={locked} className="flex w-full items-center gap-1">
                     <span className="shrink-0 font-bold">今週の目標:</span>
                     <input
                       aria-label="今週の目標"
@@ -169,10 +171,10 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                       className={`${noteInput} font-bold`}
                     />
                     <span className={`shrink-0 text-[6pt] ${goalLeft < 0 ? "font-bold text-danger" : "text-gray-400"}`}>{goalLeft >= 0 ? `残り${goalLeft}` : `超過${-goalLeft}`}</span>
-                  </div>
+                  </LockedOverlay>
                 }
                 reflectionSlot={
-                  <div className="relative h-full">
+                  <LockedOverlay locked={locked} className="h-full">
                     <textarea
                       aria-label="今週の所感"
                       value={reflection}
@@ -182,7 +184,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                       className={`${noteInput} h-full resize-none`}
                     />
                     <span className={`pointer-events-none absolute bottom-0 right-1 text-[6pt] ${refLeft < 0 ? "font-bold text-danger" : "text-gray-400"}`}>{refLeft >= 0 ? `残り${refLeft}文字` : `超過${-refLeft}文字`}</span>
-                  </div>
+                  </LockedOverlay>
                 }
               />
             </div>
@@ -191,7 +193,9 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
 
         {/* 日パネル */}
         <aside aria-label="日の記録" className="w-[360px] shrink-0 overflow-y-auto border-l border-line bg-surface">
-          <DayPanel key={`${day.date}-${locked}`} day={day} readOnly={locked} onAddActivity={addFromPanel} onUnsavedChange={onUnsavedChange} />
+          <LockedOverlay locked={locked}>
+            <DayPanel key={`${day.date}-${locked}`} day={day} readOnly={locked} onAddActivity={addFromPanel} onUnsavedChange={onUnsavedChange} />
+          </LockedOverlay>
         </aside>
       </div>
 
