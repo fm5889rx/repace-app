@@ -1,25 +1,38 @@
 "use client";
 
 /**
- * 【新規作成】frontend/src/components/preview/LockScreen.tsx
- * W-05 のアクティベーション・ロック画面（一般アクセス。has_premium_access が false のとき）。
- * A4 の記録表は描画せず、この画面を中央に出す（設計書 F-07 の 2.1、docs/design/PDF出力のアクティベーション.md）。
+ * 【新規作成】frontend/src/components/preview/ActivationModal.tsx
+ * W-05 のアクティベーション・モーダル（未アクティベーションの利用者が「🔒 印刷（PDFとして保存）」を押したとき）。
+ * （前の「ロック画面」に代わるもの。W-05 のプレビューは全員が見られ、未アクティベーションには「SAMPLE」の透かしが重なる。）
  * - 案内: 「印刷・PDF出力を行うには、プレミアムアクセスの有効化が必要です。」
  * - 招待コード入力欄と「適用する」。コードが空のあいだは押せない。違うコードは欄の下に「コードが正しくありません。」。
- *   （モックの挙動: REPACE2026 で解除。前後の空白・大文字小文字は区別しない。1分に5回を超えると 429 のメッセージ）
+ *   （モックの挙動: REPACE2026 で成功。前後の空白・大文字小文字は区別しない。1分に5回を超えると 429 のメッセージ）
  * - 一般の方: 将来の Stripe 決済への誘導ボタン（今回は押せないモック「決済準備中（NEXTステップ）」）。
- * - 戻るリンク（メイン画面へ）。印刷（@media print）では出さない。
+ * - 成功したらモーダルを閉じ、「SAMPLE」の透かしが即座に消える（そのまま印刷ダイアログを開ける状態）。
+ * 印刷（@media print）では出さない。Esc・背景のクリック・「閉じる」で閉じられる。
  */
-import { useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "@/store/AppStore";
 
-export function LockScreen({ backHref }: { backHref: string }) {
+export function ActivationModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { activate, notify } = useAppStore();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const tries = useRef<number[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    input.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +48,10 @@ export function LockScreen({ backHref }: { backHref: string }) {
       return;
     }
     if (activate(code)) {
-      notify("プレミアムアクセスを有効にしました。", "success");
+      notify("プレミアムアクセスを有効にしました。印刷できます。", "success");
+      setBusy(false);
+      setCode("");
+      onClose();
     } else {
       setBusy(false);
       setError("コードが正しくありません。");
@@ -43,19 +59,28 @@ export function LockScreen({ backHref }: { backHref: string }) {
   };
 
   return (
-    <div className="rp-no-print flex flex-1 items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-2xl border border-line-soft bg-surface p-5 shadow-sm sm:p-7">
+    <div className="rp-no-print fixed inset-0 z-[75] flex items-center justify-center bg-black/40 px-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="activation-title"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line-soft bg-surface p-5 shadow-2xl sm:p-7"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-warm-50 text-2xl" aria-hidden="true">🔒</div>
-        <h1 className="text-center text-base font-bold leading-relaxed text-ink">
+        <h2 id="activation-title" className="text-center text-base font-bold leading-relaxed text-ink">
           印刷・PDF出力を行うには、プレミアムアクセスの有効化が必要です。
-        </h1>
-        <p className="mt-2 text-center text-xs leading-relaxed text-muted">記録の入力・閲覧・グラフは、これまでどおり無料でお使いいただけます。</p>
+        </h2>
+        <p className="mt-2 text-center text-xs leading-relaxed text-muted">
+          プレビューの確認や、記録の入力・閲覧・グラフは、これまでどおり無料でお使いいただけます。
+        </p>
 
         <form onSubmit={submit} className="mt-5 rounded-xl border border-brand-200 bg-brand-50/60 p-4" noValidate>
-          <h2 className="mb-2 text-sm font-bold">招待コードをお持ちの方</h2>
+          <h3 className="mb-2 text-sm font-bold">招待コードをお持ちの方</h3>
           <label htmlFor="invite-code" className="sr-only">招待コード</label>
           <input
             id="invite-code"
+            ref={input}
             name="invite_code"
             value={code}
             autoComplete="off"
@@ -77,16 +102,16 @@ export function LockScreen({ backHref }: { backHref: string }) {
         </form>
 
         <div className="mt-3 rounded-xl border border-line bg-paper p-4">
-          <h2 className="mb-2 text-sm font-bold">一般の方（コードをお持ちでない方）</h2>
+          <h3 className="mb-2 text-sm font-bold">一般の方（コードをお持ちでない方）</h3>
           <button type="button" disabled aria-disabled="true" className="min-h-12 w-full cursor-not-allowed rounded-xl border border-gray-300 bg-gray-200 text-sm font-bold text-gray-500">
             決済準備中（NEXTステップ）
           </button>
           <p className="mt-1.5 text-xs text-muted">決済機能は準備中です。</p>
         </div>
 
-        <div className="mt-4 text-center">
-          <Link href={backHref} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-brand-700 underline underline-offset-2">‹ メイン画面に戻る</Link>
-        </div>
+        <button type="button" onClick={onClose} className="mt-4 min-h-11 w-full rounded-xl border border-line bg-surface text-sm text-ink hover:bg-brand-50">
+          閉じる
+        </button>
       </div>
     </div>
   );

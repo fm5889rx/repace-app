@@ -14,6 +14,8 @@
  * tone="screen"（W-03）: 画面での視認性と操作性を優先し、罫線をやわらかいグレー（stone。W-06 と同じ温かみのある色）にし、行動の区間は
  *   上下に余白のある角丸カード（ホバーで浮き上がる）、選択中の日付の行は淡いティールの背景と左端のアクセントバーにする。
  *   tone="paper"（W-05。既定）: 原紙どおりの忠実なレイアウト（黒に近い罫線、セルいっぱいの区間）。
+ * watermark: 未アクティベーションの利用者のプレビュー（W-05）に、中央へ斜めで半透明の大きな「SAMPLE」を重ねる。
+ *   操作を邪魔しない（pointer-events: none）。印刷（Ctrl+P を含む）でも消さず、そのまま大きく印刷される。
  * バージョン表記は A4 シートの中には印字しない（設計書 3.6）。
  */
 import { useRef, useState } from "react";
@@ -61,6 +63,8 @@ const PALETTE: Record<SheetTone, Palette> = {
 
 interface Props {
   tone?: SheetTone;
+  /** 「SAMPLE」の透かしを重ねる（未アクティベーションのとき） */
+  watermark?: boolean;
   week: WeekData;
   bodyPt?: number;
   notePt?: number;
@@ -102,7 +106,7 @@ function mealLines(days: DayData[]): { key: string; text: string }[] {
   return out;
 }
 
-export function Sheet({ tone = "paper", week, bodyPt = 9, notePt = 9, goalSlot, reflectionSlot, interactive, bodyRef, noteRef }: Props) {
+export function Sheet({ tone = "paper", watermark = false, week, bodyPt = 9, notePt = 9, goalSlot, reflectionSlot, interactive, bodyRef, noteRef }: Props) {
   const K = PALETTE[tone];
   const screen = tone === "screen";
   const n = week.days.length;
@@ -178,6 +182,24 @@ export function Sheet({ tone = "paper", week, bodyPt = 9, notePt = 9, goalSlot, 
           <HealthChart days={week.days} soft={screen} />
         </div>
       </div>
+
+      {/* 「SAMPLE」の透かし（未アクティベーション）。中央に斜め・半透明。印刷でも消さない */}
+      {watermark && (
+        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden="true" data-watermark>
+          <div
+            className="absolute left-1/2 top-1/2 select-none whitespace-nowrap font-black"
+            style={{
+              transform: "translate(-50%, -50%) rotate(-28deg)",
+              fontSize: pt(118),
+              letterSpacing: "0.08em",
+              lineHeight: 1,
+              color: "rgba(220, 38, 38, 0.17)",
+            }}
+          >
+            SAMPLE
+          </div>
+        </div>
+      )}
     </div>
   );
 }
