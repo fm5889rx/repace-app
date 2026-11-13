@@ -13,6 +13,8 @@ import { useState } from "react";
 import type { WeekData } from "@/types/api";
 import { useAppStore } from "@/store/AppStore";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { EncouragementDialog } from "@/components/common/EncouragementDialog";
+import { buildEncouragement, summarizeWeek } from "@/lib/encouragement";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
 import { md } from "@/lib/date";
@@ -27,6 +29,7 @@ export function WeekNotes({ week, today }: Props) {
   const [goal, setGoal] = useState(week.weekly_goal ?? "");
   const [reflection, setReflection] = useState(week.weekly_reflection ?? "");
   const [asking, setAsking] = useState(false);
+  const [cheer, setCheer] = useState<string | null>(null);
 
   const locked = week.is_confirmed;
   const atEnd = today >= week.end_date;
@@ -111,10 +114,11 @@ export function WeekNotes({ week, today }: Props) {
           saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection });
           confirmWeek(week.start_date);
           setAsking(false);
-          notify("この週を完成させました");
+          setCheer(buildEncouragement(summarizeWeek(week)));
         }}
         onCancel={() => setAsking(false)}
       />
+      <EncouragementDialog message={cheer} onClose={() => setCheer(null)} />
     </section>
   );
 }

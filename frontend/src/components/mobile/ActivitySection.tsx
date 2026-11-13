@@ -14,6 +14,7 @@ import type { Segment } from "@/types/api";
 import { useAppStore } from "@/store/AppStore";
 import { ActivityForm } from "@/components/common/ActivityForm";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { CopyFromDay } from "@/components/common/CopyFromDay";
 import { defaultEnd, defaultStart, sortSegments, toMin, toTime } from "@/lib/time";
 
 interface Props {
@@ -171,6 +172,7 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
             </button>
           )}
           {form("tail")}
+          <CopyFromDay date={date} existingCount={segments.length} readOnly={readOnly} disabled={editing !== null} />
           {readOnly && <p className="text-xs text-muted">確定済みの週のため、変更できません（閲覧と印刷のみ）。</p>}
         </div>
       )}

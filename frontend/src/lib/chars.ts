@@ -14,6 +14,8 @@ export const MEAL_LIMIT = 70;
 export const DIARY_LIMIT = 90;
 export const GOAL_LIMIT = 40;
 export const REFLECTION_LIMIT = 250;
+/** 診察メモ（F-12）の上限。 */
+export const DOCTOR_MEMO_LIMIT = 500;
 
 const GREEN: [number, number, number] = [34, 197, 94];
 const YELLOW: [number, number, number] = [234, 179, 8];

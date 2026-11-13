@@ -68,6 +68,12 @@ interface AppStore {
   notifyLocked: () => void;
   /** 週の確定（R-07 に当たる） */
   confirmWeek: (startDate: string) => void;
+  /** 診察メモの保存（A-06 に当たる。F-12）。空は null にする */
+  saveDoctorMemo: (memo: string) => void;
+  /** 行動が1件以上ある日の一覧（R-08 に当たる。F-13 のコピー元の候補） */
+  recordedDates: () => string[];
+  /** 別の日の行動をその日へ置き換えてコピー（R-01 で取得した区間を R-02 で保存する流れに当たる。F-13） */
+  copyActivities: (fromDate: string, toDate: string) => boolean;
   /** 行動の選択肢の削除（P-02 に当たる） */
   deletePreset: (name: string) => void;
   /** アクティベーション（A-05 に当たる）。コードが一致すれば true */
@@ -259,6 +265,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [patchWeek, today],
   );
 
+  const saveDoctorMemo = useCallback((memo: string) => {
+    setUser((u) => (u ? { ...u, doctor_memo: memo.trim() === "" ? null : memo } : u));
+  }, []);
+
+  const recordedDates = useCallback((): string[] => {
+    const out: string[] = [];
+    Object.values(weeks).forEach((w) => w.days.forEach((d) => { if (d.segments.length > 0) out.push(d.date); }));
+    return out.sort();
+  }, [weeks]);
+
+  const copyActivities = useCallback(
+    (fromDate: string, toDate: string): boolean => {
+      const src = weeksRef.current[weekStartOf(fromDate, weekStartDay)]?.days.find((d) => d.date === fromDate);
+      if (!src || src.segments.length === 0) return false;
+      return saveSegments(toDate, src.segments.map((s) => ({ ...s })));
+    },
+    [saveSegments, weekStartDay],
+  );
+
   const deletePreset = useCallback((name: string) => {
     setPresets((prev) => prev.filter((p) => p.name !== name || p.is_sleep));
   }, []);
@@ -300,10 +325,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ready, user, today, scenario, presets, snack,
       login, register, logout, getWeek, saveSegments, saveSummary, saveNotes, notifyLocked, confirmWeek,
-      deletePreset, activate, setPremium, setScenario, setToday, resetMock, notify, dismissSnack,
+      saveDoctorMemo, recordedDates, copyActivities, deletePreset, activate, setPremium, setScenario, setToday, resetMock, notify, dismissSnack,
     }),
     [ready, user, today, scenario, presets, snack, login, register, logout, getWeek, saveSegments,
-      saveSummary, saveNotes, notifyLocked, confirmWeek, deletePreset, activate, setPremium, setScenario, setToday,
+      saveSummary, saveNotes, notifyLocked, confirmWeek, saveDoctorMemo, recordedDates, copyActivities, deletePreset, activate, setPremium, setScenario, setToday,
       resetMock, notify, dismissSnack],
   );
 

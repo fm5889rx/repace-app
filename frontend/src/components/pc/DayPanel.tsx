@@ -18,6 +18,7 @@ import { CountLabel, LimitedField } from "@/components/common/LimitedField";
 import { BAND_COLOR, MOOD_VALUES, REMAIN_VALUES, dayMoodLabel, fatigueToRemain, remainBand, remainLabel, remainToFatigue } from "@/lib/mood";
 import { DIARY_LIMIT, MEAL_LIMIT, countChars } from "@/lib/chars";
 import { mdWithWeekday } from "@/lib/date";
+import { CopyFromDay } from "@/components/common/CopyFromDay";
 
 interface Props {
   day: DayData;
@@ -25,13 +26,15 @@ interface Props {
   isToday?: boolean;
   readOnly: boolean;
   onAddActivity: () => void;
+  /** 行動のポップオーバーを開いている間は、コピーを押せない */
+  copyDisabled?: boolean;
   onUnsavedChange: (unsaved: boolean) => void;
 }
 
 const MEAL_ORDER: MealKey[] = ["breakfast", "lunch", "snack", "dinner", "alcohol"];
 const MEAL_LABEL: Record<MealKey, string> = { breakfast: "朝食", lunch: "昼食", snack: "間食", dinner: "夕食", alcohol: "飲酒" };
 
-export function DayPanel({ day, isToday, readOnly, onAddActivity, onUnsavedChange }: Props) {
+export function DayPanel({ day, isToday, readOnly, onAddActivity, copyDisabled, onUnsavedChange }: Props) {
   const { saveSummary, notify } = useAppStore();
   const s: DaySummary | null = day.summary;
   const [meals, setMeals] = useState<Record<MealKey, string>>({
@@ -106,9 +109,12 @@ export function DayPanel({ day, isToday, readOnly, onAddActivity, onUnsavedChang
           <p className="text-xs text-muted">睡眠時間 {day.sleep_hours.toFixed(1)} 時間（自動）</p>
         </div>
         {!readOnly && (
-          <button type="button" onClick={onAddActivity} className="min-h-10 shrink-0 rounded-lg border border-brand-600 bg-surface px-3 text-sm font-bold text-brand-700 hover:bg-brand-50">
-            ＋ 行動を追加
-          </button>
+          <div className="flex shrink-0 flex-col gap-1.5">
+            <button type="button" onClick={onAddActivity} className="min-h-10 rounded-lg border border-brand-600 bg-surface px-3 text-sm font-bold text-brand-700 hover:bg-brand-50">
+              ＋ 行動を追加
+            </button>
+            <CopyFromDay date={day.date} existingCount={day.segments.length} readOnly={readOnly} disabled={copyDisabled} compact />
+          </div>
         )}
       </div>
 
