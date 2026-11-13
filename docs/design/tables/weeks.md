@@ -15,8 +15,8 @@
 | id | `id()` | bigint unsigned | × | 自動採番 | PK |
 | user_id | `foreignId('user_id')->constrained()->cascadeOnDelete()` | bigint unsigned | × | | FK → users.id |
 | start_date | `date('start_date')` | date | × | | 対象週の開始日。**その週の開始日を `week_start_settings` から計算した値と一致させる**（保存時に検証） |
-| weekly_goal | `string('weekly_goal', 40)->nullable()` | varchar(40) | ○ | NULL | 今週の目標（40文字以内。空は NULL） |
-| weekly_reflection | `string('weekly_reflection', 250)->nullable()` | varchar(250) | ○ | NULL | 今週の所感（250文字以内。空は NULL。確定には必須） |
+| weekly_goal | `text('weekly_goal')->nullable()` | text | ○ | NULL | 今週の目標（40文字以内。空は NULL）。**NEXT で暗号化**（`encrypted` キャスト）。上限は FormRequest だけが守る（[共通方針 8](00_共通方針.md)） |
+| weekly_reflection | `text('weekly_reflection')->nullable()` | text | ○ | NULL | 今週の所感（250文字以内。空は NULL。確定には必須）。**NEXT で暗号化**。上限は FormRequest だけが守る |
 | is_confirmed | `boolean('is_confirmed')->default(false)` | tinyint(1) | × | false | 週を確定（完成）したか。true の週は書き込み不可（409）。**false に戻す手段はない** |
 | confirmed_at | `dateTime('confirmed_at')->nullable()` | datetime | ○ | NULL | 確定した日時（Asia/Tokyo の時刻）。未確定は NULL |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | |

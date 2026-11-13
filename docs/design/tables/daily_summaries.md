@@ -6,7 +6,7 @@
 | :--- | :--- |
 | 使う機能 | F-04・F-05（保存 R-03）、F-06（グラフ）、F-07・F-08（表示）、F-09（最新の記録日 L の判定）、R-06（日の削除）、R-01（週の取得） |
 | モデル | `App\Models\DailySummary` |
-| 行数の見込み | 利用者あたり、記録した日の数（1年で最大365行）。1行は最大でも約700バイトで、1人1年で250KB未満 |
+| 行数の見込み | 利用者あたり、記録した日の数（1年で最大365行）。1行は最大でも約700バイト（NEXT で暗号化すると最大約2.5KB）で、1人1年で250KB未満（暗号化後も約0.9MB以下） |
 
 ## 1. カラム定義
 
@@ -18,15 +18,16 @@
 | morning_mood | `unsignedTinyInteger('morning_mood')->nullable()` | tinyint unsigned | ○ | NULL | 朝の気分（◯）。**5〜100の5の倍数**。未入力は NULL |
 | fatigue | `unsignedTinyInteger('fatigue')->nullable()` | tinyint unsigned | ○ | NULL | 疲労感（△）の**強さ**。5〜100の5の倍数（大きいほど強い）。画面の「元気の残量」（100−強さ）への変換は**フロントエンドだけ**で行い、API・DB は強さのまま持つ（F-05 の 2.1） |
 | day_mood | `unsignedTinyInteger('day_mood')->nullable()` | tinyint unsigned | ○ | NULL | 1日の気分（％）。5〜100の5の倍数。朝の気分とは別の、その日の総合的な気分 |
-| breakfast | `string('breakfast', 100)->nullable()` | varchar(100) | ○ | NULL | 朝食 |
-| lunch | `string('lunch', 100)->nullable()` | varchar(100) | ○ | NULL | 昼食 |
-| snack | `string('snack', 100)->nullable()` | varchar(100) | ○ | NULL | 間食（昼食と夕食の間） |
-| dinner | `string('dinner', 100)->nullable()` | varchar(100) | ○ | NULL | 夕食 |
-| alcohol | `string('alcohol', 100)->nullable()` | varchar(100) | ○ | NULL | 飲酒（夕食に含めて扱う。例: ビール500） |
-| diary | `string('diary', 90)->nullable()` | varchar(90) | ○ | NULL | 日記。**90文字以内**（印刷を1ページに収めるため） |
+| breakfast | `text('breakfast')->nullable()` | text | ○ | NULL | 朝食。**NEXT で暗号化**（`encrypted` キャスト） |
+| lunch | `text('lunch')->nullable()` | text | ○ | NULL | 昼食。**NEXT で暗号化** |
+| snack | `text('snack')->nullable()` | text | ○ | NULL | 間食（昼食と夕食の間）。**NEXT で暗号化** |
+| dinner | `text('dinner')->nullable()` | text | ○ | NULL | 夕食。**NEXT で暗号化** |
+| alcohol | `text('alcohol')->nullable()` | text | ○ | NULL | 飲酒（夕食に含めて扱う。例: ビール500）。**NEXT で暗号化** |
+| diary | `text('diary')->nullable()` | text | ○ | NULL | 日記。**90文字以内**（印刷を1ページに収めるため）。**NEXT で暗号化** |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | |
 
-- **食事の5項目は `varchar(100)` とし、1項目の上限を設けない。** 制限は「5項目の合計が70文字以内」で、アプリが検証する（DB では表せない。CHECK は使わない）。`varchar(100)` は、1項目に70文字を入れられる余裕をとったもの。
+- **食事の5項目は1項目の上限を設けない。** 制限は「5項目の合計が70文字以内」で、アプリが検証する（DB では表せない。CHECK は使わない）。
+- **食事5項目と日記は、NEXT で暗号化する列のため、最初から `text`**（暗号文は文字数の上限に収まらない。[共通方針 8](00_共通方針.md)）。文字数の上限（日記90、食事の合計70）は、DB ではなく FormRequest だけが守る。気分・疲労感の3列は数値のまま（暗号化しない。共通方針 8）。
 - 文字数はコードポイントで数える（共通方針 4）。日記の改行は、`\r\n` を `\n` にそろえ、**1文字として数える**（画面とサーバーで数え方がずれないように）。
 
 ### インデックスと制約

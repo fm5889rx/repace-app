@@ -14,12 +14,14 @@
 | :--- | :--- | :--- | :---: | :--- | :--- |
 | id | `id()` | bigint unsigned | × | 自動採番 | PK。並び順の最後の決め手（登録順）にも使う |
 | user_id | `foreignId('user_id')->constrained()->cascadeOnDelete()` | bigint unsigned | × | | FK → users.id |
-| label | `string('label', 100)` | varchar(100) | × | | 選択肢の文言。前後の空白を除去し、**英字を大文字にそろえて保存**する（`activity_segments.content` と同じ正規化。P-01 の FormRequest でも同じ）。上限は `content` と同じ100文字 |
+| label | `text('label')`（NEXT で `encrypted` キャスト） | text | × | | 選択肢の文言。前後の空白を除去し、**英字を大文字にそろえて保存**する（`activity_segments.content` と同じ正規化。P-01 の FormRequest でも同じ）。上限は `content` と同じ100文字（FormRequest が守る）。**NEXT で暗号化する列のため、最初から `text`**。暗号文は毎回変わるので UNIQUE にできず、重複の判定は次の `label_hash` で行う |
+| label_hash | `char('label_hash', 64)` | char(64) | × | | `label`（正規化後）の **HMAC-SHA256**（キーは `APP_KEY`。16進64文字）。同じ文言を重複させない UNIQUE と、学習での行の特定に使う。**今の段階（平文）から必ず入れる**（NEXT で列を足さないため）。`label` を保存・更新するときは、同じ処理でこの値も更新する（`ActivityPreset` モデルの1か所で計算する） |
 | is_sleep | `boolean('is_sleep')->default(false)` | tinyint(1) | × | false | 睡眠として扱う選択肢か。**「睡眠」だけ true**。選ぶと区間が睡眠になる |
 | use_count | `unsignedInteger('use_count')->default(0)` | int unsigned | × | 0 | 利用回数（並び順に使う）。減らさない |
 | last_used_at | `dateTime('last_used_at')->nullable()` | datetime | ○ | NULL | 最後に使った日時（Asia/Tokyo の時刻）。未使用は NULL |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | |
 
+- `label_hash` は、`label` を暗号化しても重複の判定を続けるための列。`label_hash` を見ても元の文言は分からない（キー付きのハッシュ）。`APP_KEY` を変えると値が合わなくなるため、キーを回すときは全行を計算し直す（[共通方針 8](00_共通方針.md)）。
 - 設計書 4.2 の `last_used_at` は `timestamp` と書いていたが、共通方針 3（業務上の日時は `dateTime`）に合わせて `datetime` にする。
 
 ### インデックスと制約
@@ -27,7 +29,7 @@
 | 名前 | 内容 | 目的 |
 | :--- | :--- | :--- |
 | PRIMARY | (id) | — |
-| activity_presets_user_id_label_unique | UNIQUE (user_id, label) | 同じ文言の選択肢を重複させない。照合順序 `utf8mb4_unicode_ci` により、大文字小文字などの違いも同じ文言として扱う。利用者ごとの一覧の取得の索引も兼ねる |
+| activity_presets_user_id_label_hash_unique | UNIQUE (user_id, label_hash) | 同じ文言の選択肢を重複させない。文言は保存前に大文字・前後の空白の除去をそろえるため、その正規化後の文言どうしが同じかを `label_hash` で判定する（`label` は暗号化するので索引にできない）。利用者ごとの一覧の取得の索引も兼ねる |
 | 外部キー | user_id → users.id（ON DELETE CASCADE） | UNIQUE の先頭が `user_id` のため、外部キー用の索引は別に要らない |
 
 - **並び順用の索引は作らない**。1人あたりの行数が数十件で、`user_id` で絞った結果をその場で並べ替えれば足りる。
@@ -62,7 +64,7 @@
 
 | # | 不変条件 | 守る場所 |
 | :--- | :--- | :--- |
-| 1 | `(user_id, label)` が一意 | UNIQUE 制約 |
+| 1 | `(user_id, label_hash)` が一意（＝正規化後の `label` が利用者ごとに一意） | UNIQUE 制約 |
 | 2 | 利用者には、`is_sleep`=true の選択肢が**ちょうど1つ**（「睡眠」）あり、削除できない。登録時に作る | F-01 の登録 Action、P-02 の Action（削除は 422） |
 | 3 | `is_sleep`=true は「睡眠」だけ。P-01 や学習で `is_sleep`=true の行は作らない | P-01・学習の Action |
 | 4 | `use_count` は減らさない（選択肢の削除は行ごと消す） | R-02 の Action |
@@ -73,8 +75,8 @@
 
 1. R-02 のトランザクションの中で、保存前のその日の `content` の集合と、保存後の `content` の集合を比べる。`content` は保存時に大文字にそろっているため（`activity_segments.md` の 2）、**英字の大文字・小文字の違いで、同じ行動が別の内容として二重に数えられることはない**。
 2. **保存後にあって、保存前になかった `content`** ごとに、選択肢を更新する（同じ内容が複数の区間にあっても1回。同じ日を再保存しても増えない）。
-   - その `label` の行があれば、`use_count` を1増やし（`increment()`。原子的な更新）、`last_used_at` を現在時刻にする。照合順序により、大文字小文字などの違いは同じ行に当たる。
-   - なければ、`label`=`content`（前後の空白を除去）、`use_count`=1、`last_used_at`=現在時刻、`is_sleep`=false の行を追加する。
+   - その `label_hash`（`content` の HMAC）の行があれば、`use_count` を1増やし（`increment()`。原子的な更新）、`last_used_at` を現在時刻にする。`content` は保存時に大文字にそろっているので、大文字小文字の違いは同じ行に当たる。
+   - なければ、`label`=`content`（前後の空白を除去）、`label_hash`=その HMAC、`use_count`=1、`last_used_at`=現在時刻、`is_sleep`=false の行を追加する。
 3. 同時に同じ文言が追加されて UNIQUE 違反（`QueryException`）になったときは、エラーにせず、追加ではなく `use_count` の加算に切り替える。
 4. 選択肢を削除（P-02。物理削除）しても、すでに記録された区間の `content` は変わらない。削除した文言は、その日の保存で**新しく現れた**ときに、新しい行として覚え直す（`use_count`=1。同じ日の再保存では覚え直さない）。
 5. 区間を削除しても、`use_count` は減らさない。
@@ -105,7 +107,7 @@
 | 並び順（睡眠が先頭） | 正常: 睡眠の `use_count` が 0 でも、他の選択肢が多く使われていても、R-05 の先頭は睡眠 |
 | 並び順（回数） | 正常: 使った回数の多い順。同じ回数なら `last_used_at` の新しい順（NULL は最後）。さらに同じなら `id` の昇順 |
 | 初期の順 | 正常: 登録直後の R-05 が、睡眠、食事、入浴、散歩、家事、介護、TV、リワークの順 |
-| 正規化 | 正常: P-01 で `tv` を追加すると `TV` で保存される。`TV` がすでにあると 422。同じ保存に `TV`・`tv` があっても回数は1回だけ加算される |
+| 正規化 | 正常: P-01 で `tv` を追加すると `TV` で保存され、`label_hash` は `TV` の値になる。`TV` がすでにあると 422。同じ保存に `TV`・`tv` があっても回数は1回だけ加算される |
 | 学習 | 正常: 新しい `content` で行が追加され `use_count`=1。既存なら `use_count` が1増え `last_used_at` が更新される。同じ日の再保存・同じ内容の複数区間では増えない |
 | 学習の競合 | 異常: 同じ文言の同時追加（UNIQUE 違反）が、エラーにならず加算になる |
 | 削除 | 正常: P-02 で行が消え、R-05 に出ない。記録済みの区間の `content` は変わらない。削除した文言を学習すると新しい行（`use_count`=1）になる。異常: 睡眠は 422（行は残る）。他人の `id`・存在しない `id` は 404 |

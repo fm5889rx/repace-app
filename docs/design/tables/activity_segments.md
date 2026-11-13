@@ -6,7 +6,7 @@
 | :--- | :--- |
 | 使う機能 | F-03（保存 R-02・削除 R-06）、F-07・F-08（表示）、F-09（最新の記録日 L の判定）、R-01（週の取得と睡眠時間の計算） |
 | モデル | `App\Models\ActivitySegment` |
-| 行数の見込み | 利用者あたり、1日に約10〜20行（最大192行）、1年で約4,000〜7,000行。1行は約100バイトで、1人1年で1MB未満（TiDB 無料枠の5GiBに対して十分小さい） |
+| 行数の見込み | 利用者あたり、1日に約10〜20行（最大192行）、1年で約4,000〜7,000行。1行は約100バイト（NEXT で `content` を暗号化すると約330バイト）で、1人1年で1MB未満（暗号化後も約2.5MB。TiDB 無料枠の5GiBに対して十分小さい） |
 
 ## 1. カラム定義
 
@@ -17,11 +17,12 @@
 | record_date | `date('record_date')` | date | × | | 記録日。区間はこの日の中に収まる（日をまたがない） |
 | start_minute | `unsignedSmallInteger('start_minute')` | smallint unsigned | × | | 開始。その日の0時からの分。**0〜1425の15の倍数** |
 | end_minute | `unsignedSmallInteger('end_minute')` | smallint unsigned | × | | 終了。**15〜1440の15の倍数**で、`start_minute` より大きい（1440 は 24:00） |
-| content | `string('content', 100)` | varchar(100) | × | | 行動内容。**前後の空白を除去し、英字を大文字にそろえて保存する**（下の 2）。空は不可。区間が**文字列そのもの**を持つ（選択肢 `activity_presets` を参照しない） |
+| content | `text('content')`（NEXT で `encrypted` キャスト） | text | × | | 行動内容。**NEXT で暗号化する列のため、最初から `text`**（暗号文は文字数の上限に収まらない。[共通方針 8](00_共通方針.md)）。**文字数の上限（100文字）は DB ではなく FormRequest だけが守る**。**前後の空白を除去し、英字を大文字にそろえて保存する**（下の 2）。空は不可。区間が**文字列そのもの**を持つ（選択肢 `activity_presets` を参照しない） |
 | is_sleep | `boolean('is_sleep')->default(false)` | tinyint(1) | × | false | 睡眠の区間か。1日の睡眠時間の計算に使う |
 | is_highlight | `boolean('is_highlight')->default(false)` | tinyint(1) | × | false | 強調する（赤字・太字で表示・印刷） |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | |
 
+- `content` は暗号化すると **SQL で検索・並べ替え・索引ができない**。この表の問い合わせは `content` を条件にしない（学習の差分は、取得した行を PHP で比べる。上の 3 の手順 2）。
 - **時刻を `time` 型ではなく「分」の整数で持つ**。24:00 を 1440 として自然に表せ、大小比較・重なりの判定・睡眠時間の計算が整数で済み、DB（MySQL・TiDB・SQLite）の差が出ないため。API の `HH:MM` との変換は、`Resources`（出力）と FormRequest（入力）で行う。
 
 ### インデックスと制約
