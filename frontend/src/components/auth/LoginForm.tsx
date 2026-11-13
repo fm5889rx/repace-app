@@ -105,9 +105,9 @@ export function LoginForm() {
         <SubmitButton busy={busy} busyLabel="ログインしています…">ログイン</SubmitButton>
         {busy && <p className="mt-2 text-center text-xs text-muted" role="status">接続中…</p>}
       </form>
-      <p className="mt-5 text-center text-sm text-muted">
+      <p className="mt-5 text-center text-xs text-muted">
         アカウントをお持ちでない方は{" "}
-        <Link href="/register" className="font-bold text-brand-700 underline underline-offset-2">新規登録はこちら</Link>
+        <Link href="/register" className="whitespace-nowrap font-bold text-brand-700 underline underline-offset-2">新規登録はこちら</Link>
       </p>
     </AuthShell>
   );
