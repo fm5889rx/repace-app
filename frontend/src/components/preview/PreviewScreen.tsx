@@ -3,10 +3,13 @@
 /**
  * 【新規作成】frontend/src/components/preview/PreviewScreen.tsx
  * W-05 PDFプレビュー画面（/preview?date=YYYY-MM-DD。設計書 F-07・F-08）。
- * - プレミアムアクセス（has_premium_access が true）: A4 横向き1ページの記録表を表示し、印刷（PDFとして保存）できる。
- * - 一般アクセス（false）: 記録表を描画せず、ロック画面（招待コード入力・決済準備中）を出す。
+ * - プレビュー（A4 横向き1ページの記録表）は、アクティベーションの有無に関係なく、全員が見られる
+ *   （スマホのズーム操作や、W-06 から案内するグラフの確認も全員ができる）。
+ * - 未アクティベーション（has_premium_access が false）: シート中央に斜め・半透明の大きな「SAMPLE」の透かしを重ねる
+ *   （操作を邪魔しない。印刷でも消さない＝ブラウザメニューや Ctrl+P で印刷しても、SAMPLE がそのまま印刷される）。
+ *   印刷ボタンは「🔒 印刷（PDFとして保存）」で、押すとアクティベーション・モーダル（招待コード入力・決済準備中）を開く。
+ * - アクティベーション済み: 透かしなし。印刷ボタンで、そのまま印刷ダイアログを開く。
  * - 上の帯（印刷されない）: 戻る、週の移動（今日を含む週まで）、カレンダー、確定済みの表示、バージョン、印刷ボタン。
- *   画面上部に、デバッグ用の表示切替（プレミアム版／一般ユーザー版）を仮設置している（先行UIの確認用）。
  * - 1ページ厳守: シートは用紙どおりの寸法（277mm × 194mm）。日記・食事の枠と所感の枠は、あふれる場合だけ
  *   文字サイズを 9pt から 6pt まで 0.5pt ずつ下げる（描画後に高さを測って判定。画面と印刷で同じ結果）。
  * - 画面の縮小は表示だけで、印刷では解除する。スマホは幅に合わせて縮小し、ズームボタンで拡大できる。
@@ -22,7 +25,7 @@ import { CalendarModal } from "@/components/common/CalendarModal";
 import { VersionLabel } from "@/components/common/VersionLabel";
 import { Checking } from "@/components/auth/AuthParts";
 import { Sheet } from "@/components/sheet/Sheet";
-import { LockScreen } from "./LockScreen";
+import { ActivationModal } from "./ActivationModal";
 import { Snackbar } from "@/components/common/Snackbar";
 import { addDays, md, mdWithWeekday } from "@/lib/date";
 import type { WeekData } from "@/types/api";
@@ -35,7 +38,7 @@ function signature(w: WeekData): string {
 }
 
 /** 文字サイズの自動縮小つきのシート。あふれなくなるまで、標準 9pt から段階的に下げる。 */
-function FittedSheet({ week }: { week: WeekData }) {
+function FittedSheet({ week, watermark }: { week: WeekData; watermark: boolean }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const noteRef = useRef<HTMLDivElement>(null);
   const [bodyIdx, setBodyIdx] = useState(0);
@@ -48,16 +51,16 @@ function FittedSheet({ week }: { week: WeekData }) {
     if (nt && nt.scrollHeight > nt.clientHeight + 1 && noteIdx < STEPS.length - 1) setNoteIdx((i) => i + 1);
   }, [bodyIdx, noteIdx]);
 
-  return <Sheet week={week} bodyPt={STEPS[bodyIdx]} notePt={STEPS[noteIdx]} bodyRef={bodyRef} noteRef={noteRef} />;
+  return <Sheet watermark={watermark} week={week} bodyPt={STEPS[bodyIdx]} notePt={STEPS[noteIdx]} bodyRef={bodyRef} noteRef={noteRef} />;
 }
 
 export function PreviewScreen() {
   const { allowed, user } = useRequireAuth();
-  const { setPremium } = useAppStore();
   const params = useSearchParams();
   const { today } = useAppStore();
   const [picked, setPicked] = useState<string | null>(null);
   const [calendar, setCalendar] = useState(false);
+  const [activating, setActivating] = useState(false);
   const [zoom, setZoom] = useState(1);
   const q = params.get("date");
   const date = picked ?? (q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : today);
@@ -72,7 +75,12 @@ export function PreviewScreen() {
 
   const goWeek = (d: string) => setPicked(d);
   const canNext = nav.canNextWeek;
+  /** 印刷。未アクティベーションなら、印刷せずにアクティベーション・モーダルを開く。 */
   const printNow = () => {
+    if (!premium) {
+      setActivating(true);
+      return;
+    }
     const prev = document.title;
     document.title = `RePace_${week.start_date}_週`;
     window.print();
@@ -96,32 +104,24 @@ export function PreviewScreen() {
           )}
           <span className="ml-auto flex items-center gap-2">
             <VersionLabel />
-            {premium && (
-              <button type="button" onClick={printNow} className="min-h-11 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700">
-                印刷<span className="hidden md:inline">（PDFとして保存）</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={printNow}
+              aria-label={premium ? "印刷（PDFとして保存）" : "印刷（PDFとして保存）。有効化が必要です"}
+              className="min-h-11 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700"
+            >
+              {!premium && <span aria-hidden="true">🔒 </span>}印刷<span className="hidden md:inline">（PDFとして保存）</span>
+            </button>
           </span>
-        </div>
-        {/* デバッグ用の表示切替（先行UIの確認用の仮設置） */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-yellow-400 bg-yellow-50 px-3 py-1.5 text-xs">
-          <span className="font-bold text-yellow-900">デバッグ: プレビュー表示切替</span>
-          <label className="flex min-h-8 items-center gap-1">
-            <input type="radio" name="dbg-premium" checked={premium} onChange={() => setPremium(true)} />プレミアム版（A4シート）
-          </label>
-          <label className="flex min-h-8 items-center gap-1">
-            <input type="radio" name="dbg-premium" checked={!premium} onChange={() => setPremium(false)} />一般ユーザー版（ロック画面）
-          </label>
         </div>
       </div>
 
-      {premium ? (
-        <>
+      <>
           {/* PC: 幅と高さに収めて中央に表示 */}
           <div ref={fitRef} className="rp-print-frame hidden flex-1 items-start justify-center overflow-auto p-3 md:flex">
             <div style={{ width: SHEET_W_PX * fitScale, height: SHEET_H_PX * fitScale }} className="rp-print-wrap shrink-0 shadow-xl">
               <div className="rp-print-root origin-top-left" style={{ transform: `scale(${fitScale})`, width: `${277 * PX_PER_MM}px` }}>
-                <FittedSheet key={sig} week={week} />
+                <FittedSheet key={sig} week={week} watermark={!premium} />
               </div>
             </div>
           </div>
@@ -130,7 +130,7 @@ export function PreviewScreen() {
             <div ref={fitMobileRef} className="rp-print-frame overflow-auto p-2" style={{ maxHeight: "calc(100dvh - 190px)" }}>
               <div style={{ width: SHEET_W_PX * fitMobileScale * zoom, height: SHEET_H_PX * fitMobileScale * zoom }} className="rp-print-wrap shrink-0 shadow-lg">
                 <div className="rp-print-root origin-top-left" style={{ transform: `scale(${fitMobileScale * zoom})`, width: `${277 * PX_PER_MM}px` }}>
-                  <FittedSheet key={`m-${sig}`} week={week} />
+                  <FittedSheet key={`m-${sig}`} week={week} watermark={!premium} />
                 </div>
               </div>
             </div>
@@ -144,11 +144,9 @@ export function PreviewScreen() {
           <p className="rp-no-print hidden px-3 pb-2 text-center text-xs text-muted md:block">
             印刷ダイアログで「用紙サイズ: A4」「向き: 横」「余白: なし／標準」「背景のグラフィック: オン」を確認してください。（画面のみ。印刷されません）
           </p>
-        </>
-      ) : (
-        <LockScreen backHref={`/?date=${week.start_date}`} />
-      )}
+      </>
 
+      <ActivationModal open={activating} onClose={() => setActivating(false)} />
       <Snackbar />
       <CalendarModal
         open={calendar}

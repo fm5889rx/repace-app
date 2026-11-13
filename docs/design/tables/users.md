@@ -18,7 +18,7 @@
 | email_verified_at | `timestamp()->nullable()` | timestamp | ○ | NULL | Laravel 標準。メール認証は使わないため常に NULL（Q-79） |
 | password | `string('password')` | varchar(255) | × | | bcrypt のハッシュ（60文字）。平文は保存しない |
 | remember_token | `rememberToken()` | varchar(100) | ○ | NULL | Laravel 標準。「ログイン状態を保持」は使わないため常に NULL（Q-79） |
-| has_premium_access | `boolean('has_premium_access')->default(false)` | tinyint(1) | × | `0`（false） | **PDF の印刷・保存（W-05）を使えるか**（Q-94）。`false`=一般アクセス（W-05 はロック画面）、`true`=プレミアムアクセス。招待コードの適用（A-05）で `true` にする。NEXTステップでは、Stripe 決済の結果でも `true` にする |
+| has_premium_access | `boolean('has_premium_access')->default(false)` | tinyint(1) | × | `0`（false） | **PDF の印刷・保存（W-05）を使えるか**（Q-94）。`false`=未アクティベーション（W-05 は「SAMPLE」の透かし付きのプレビュー）、`true`=プレミアムアクセス。招待コードの適用（A-05）で `true` にする。NEXTステップでは、Stripe 決済の結果でも `true` にする |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | 作成・更新日時 |
 
 ### インデックスと制約

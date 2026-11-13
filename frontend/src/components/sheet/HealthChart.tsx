@@ -5,13 +5,17 @@
  * - 朝の気分（◯）は黒の丸と実線、疲労感（△）は赤の三角と破線。色だけに頼らず形と線種でも区別する。
  * - 未入力の日は点を打たず、線も途切れさせる（前後の点を結ばない）。凡例を表示する。
  * - 疲労感は「疲労感の強さ」（保存値）のまま描く（元気の残量ではない）。
- * - W-03 と W-05 で同じ部品を使う。role="img" と aria-label、日ごとの数値の非表示の表を併記する。
+ * - W-03 と W-05 で同じ部品を使う。W-03（soft）は、罫線をやわらかい色にし、曜日の間にも縦線を引いてグリッド状にする。
+ *   W-05（印刷）は原紙どおり（縦線なし）。
+ * - role="img" と aria-label、日ごとの数値の非表示の表を併記する。
  */
 import type { DayData } from "@/types/api";
 import { weekdayJa } from "@/lib/date";
 
 interface Props {
   days: DayData[];
+  /** true のとき、罫線をやわらかいグレーにする（W-03 の画面用。W-05 の印刷は原紙どおり） */
+  soft?: boolean;
 }
 
 const W = 260;
@@ -21,7 +25,8 @@ const PR = 8;
 const PT = 14;
 const PB = 40; // 下（曜日と凡例）
 
-export function HealthChart({ days }: Props) {
+export function HealthChart({ days, soft }: Props) {
+  const grid = soft ? { major: "#d6d3d1", minor: "#e7e5e4", frame: "#a8a29e", text: "#57534e" } : { major: "#999", minor: "#ddd", frame: "#333", text: "#333" };
   const n = days.length;
   const xAt = (i: number) => PL + ((W - PL - PR) * (i + 0.5)) / n;
   // 縦軸は 10〜100 を上下に並べる（100 が上端、10 が下端）
@@ -52,15 +57,20 @@ export function HealthChart({ days }: Props) {
       <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label={`体調追跡グラフ。${label}`} preserveAspectRatio="xMidYMid meet">
         {/* 補助線（5刻み）と縦軸の数字（10刻み） */}
         {Array.from({ length: 19 }, (_, i) => 10 + i * 5).map((v) => (
-          <line key={v} x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} stroke={v % 10 === 0 ? "#999" : "#ddd"} strokeWidth={v % 10 === 0 ? 0.6 : 0.4} />
+          <line key={v} x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} stroke={v % 10 === 0 ? grid.major : grid.minor} strokeWidth={v % 10 === 0 ? 0.6 : 0.4} />
         ))}
         {Array.from({ length: 10 }, (_, i) => 10 + i * 10).map((v) => (
-          <text key={v} x={PL - 4} y={y(v) + 3} fontSize="9" textAnchor="end" fill="#333">{v}</text>
+          <text key={v} x={PL - 4} y={y(v) + 3} fontSize="9" textAnchor="end" fill={grid.text}>{v}</text>
         ))}
-        <rect x={PL} y={PT} width={W - PL - PR} height={H - PT - PB} fill="none" stroke="#333" strokeWidth="0.8" />
+        {/* 曜日と曜日の間の縦線（W-03 の画面だけ。グリッド状にして、日ごとの値を読み取りやすくする） */}
+        {soft &&
+          Array.from({ length: n - 1 }, (_, i) => PL + ((W - PL - PR) * (i + 1)) / n).map((x) => (
+            <line key={x} x1={x} x2={x} y1={PT} y2={H - PB} stroke={grid.major} strokeWidth="0.6" />
+          ))}
+        <rect x={PL} y={PT} width={W - PL - PR} height={H - PT - PB} fill="none" stroke={grid.frame} strokeWidth="0.8" />
         {/* 横軸（曜日） */}
         {days.map((d, i) => (
-          <text key={d.date} x={xAt(i)} y={H - PB + 12} fontSize="9" textAnchor="middle" fill="#333">（{weekdayJa(d.date)}）</text>
+          <text key={d.date} x={xAt(i)} y={H - PB + 12} fontSize="9" textAnchor="middle" fill={grid.text}>（{weekdayJa(d.date)}）</text>
         ))}
         {/* 朝の気分: 黒の丸と実線 */}
         {morning.map((r, k) => (
