@@ -136,9 +136,9 @@ export function RegisterForm() {
         <SubmitButton busy={busy} busyLabel="登録しています…">登録</SubmitButton>
         {busy && <p className="mt-2 text-center text-xs text-muted" role="status">接続中…</p>}
       </form>
-      <p className="mt-5 text-center text-sm text-muted">
+      <p className="mt-5 text-center text-xs text-muted">
         すでにアカウントをお持ちの方は{" "}
-        <Link href="/login" className="font-bold text-brand-700 underline underline-offset-2">ログインはこちら</Link>
+        <Link href="/login" className="whitespace-nowrap font-bold text-brand-700 underline underline-offset-2">ログインはこちら</Link>
       </p>
     </AuthShell>
   );
