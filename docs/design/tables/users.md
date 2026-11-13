@@ -19,6 +19,7 @@
 | password | `string('password')` | varchar(255) | × | | bcrypt のハッシュ（60文字）。平文は保存しない |
 | remember_token | `rememberToken()` | varchar(100) | ○ | NULL | Laravel 標準。「ログイン状態を保持」は使わないため常に NULL（Q-79） |
 | has_premium_access | `boolean('has_premium_access')->default(false)` | tinyint(1) | × | `0`（false） | **PDF の印刷・保存（W-05）を使えるか**（Q-94）。`false`=未アクティベーション（W-05 は「SAMPLE」の透かし付きのプレビュー）、`true`=プレミアムアクセス。招待コードの適用（A-05）で `true` にする。NEXTステップでは、Stripe 決済の結果でも `true` にする |
+| doctor_memo | `text('doctor_memo')->nullable()` | text | ○ | NULL | **診察メモ**（F-12。主治医に聞きたいことを書く、本人だけのメモ）。**500文字以内**（コードポイント。前後の空白を除去し、空は NULL。改行は `\n` で1文字）。W-05 の印刷には載せない。**NEXT で暗号化する列**（`encrypted` キャスト。[共通方針 8](00_共通方針.md)）のため、最初から `text` にし、上限は FormRequest だけが守る。`where`・索引に使わない |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | 作成・更新日時 |
 
 ### インデックスと制約
@@ -73,6 +74,7 @@
 - ファイル: `database/migrations/0001_01_01_000000_create_users_table.php`（Laravel 標準を**変更**）。
   - `name` を `string('name', 50)` にする。
   - `has_premium_access` を `boolean('has_premium_access')->default(false)` で足す（`password` の後）。
+  - `doctor_memo` を `text('doctor_memo')->nullable()` で足す（`has_premium_access` の後。F-12）。
   - `password_reset_tokens` と `sessions` の作成を削除する（共通方針 1）。`down()` も合わせる。
 - 開発用・検証用の DB は、`migrate:fresh` で作り直す（まだ本番データはない）。
 
@@ -91,4 +93,5 @@
 | パスワード | 正常: `password` がハッシュで保存される。異常: 平文が保存されない、応答に含まれない |
 | 正規化 | 正常: 大文字・前後の空白つきのメールが、小文字・空白なしで保存される |
 | プレミアムアクセス | 正常: 登録した利用者の `has_premium_access` が `false`。A-05 に正しいコードを送ると `true`。異常: 違うコードでは `false` のまま。他人の値は変えられない（A-05 は本人だけが対象）。応答の `data` に `has_premium_access` が含まれる |
+| 診察メモ（F-12） | 正常: A-06 で保存したメモが A-04 で返り、空文字で `NULL` に戻る。境界: 500文字は可・501文字は 422（保存されない）。異常: 未ログインは 401。他の利用者のメモが見えない。W-05 のデータ（R-01）にメモが含まれない |
 | 削除の連鎖 | 正常: users を削除すると、子テーブルの行も消える（外部キー。SQLite のテストでは外部キーを有効にして確認） |

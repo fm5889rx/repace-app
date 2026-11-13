@@ -22,6 +22,9 @@ import { VersionLabel } from "@/components/common/VersionLabel";
 import { CalendarModal } from "@/components/common/CalendarModal";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
+import { EncouragementDialog } from "@/components/common/EncouragementDialog";
+import { DoctorMemoModal } from "@/components/memo/DoctorMemoModal";
+import { buildEncouragement, summarizeWeek } from "@/lib/encouragement";
 import { ActivityForm } from "@/components/common/ActivityForm";
 import { Sheet, type SheetInteractive } from "@/components/sheet/Sheet";
 import { DayPanel } from "./DayPanel";
@@ -41,6 +44,7 @@ export function DesktopApp({ date, setDate }: Props) {
   const { week } = nav;
   const [calendar, setCalendar] = useState(false);
   const [logoutAsk, setLogoutAsk] = useState(false);
+  const [memoOpen, setMemoOpen] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
 
@@ -64,6 +68,7 @@ export function DesktopApp({ date, setDate }: Props) {
         )}
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => guard(() => router.push(`/preview?date=${week.start_date}`))} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">PDFプレビュー</button>
+          <button type="button" onClick={() => setMemoOpen(true)} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">診察メモ</button>
           <button type="button" onClick={() => guard(() => router.push("/settings"))} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">設定</button>
           <button type="button" onClick={() => setLogoutAsk(true)} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">ログアウト</button>
           <VersionLabel className="ml-1" />
@@ -72,6 +77,7 @@ export function DesktopApp({ date, setDate }: Props) {
 
       <WeekWorkspace key={week.start_date} week={week} today={today} date={date} onUnsavedChange={onUnsavedChange} guard={guard} />
 
+      <DoctorMemoModal open={memoOpen} onClose={() => setMemoOpen(false)} />
       <CalendarModal open={calendar} selected={week.start_date} max={nav.maxDate} onSelect={(d) => { setCalendar(false); goWeek(d); }} onClose={() => setCalendar(false)} />
       <ConfirmDialog
         open={pending !== null}
@@ -102,6 +108,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
   const [goal, setGoal] = useState(week.weekly_goal ?? "");
   const [reflection, setReflection] = useState(week.weekly_reflection ?? "");
   const [asking, setAsking] = useState(false);
+  const [cheer, setCheer] = useState<string | null>(null);
 
   const locked = week.is_confirmed;
   const day = week.days.find((d) => d.date === selected) ?? week.days[0];
@@ -195,7 +202,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         {/* 日パネル */}
         <aside aria-label="日の記録" className="w-[360px] shrink-0 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-sm">
           <LockedOverlay locked={locked}>
-            <DayPanel key={`${day.date}-${locked}`} day={day} isToday={day.date === today} readOnly={locked} onAddActivity={addFromPanel} onUnsavedChange={onUnsavedChange} />
+            <DayPanel key={`${day.date}-${locked}`} day={day} isToday={day.date === today} readOnly={locked} onAddActivity={addFromPanel} copyDisabled={pop !== null} onUnsavedChange={onUnsavedChange} />
           </LockedOverlay>
         </aside>
       </div>
@@ -297,10 +304,11 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection });
           confirmWeek(week.start_date);
           setAsking(false);
-          notify("この週を完成させました");
+          setCheer(buildEncouragement(summarizeWeek(week)));
         }}
         onCancel={() => setAsking(false)}
       />
+      <EncouragementDialog message={cheer} onClose={() => setCheer(null)} />
     </>
   );
 }

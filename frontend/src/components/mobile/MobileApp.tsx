@@ -18,6 +18,7 @@ import { VersionLabel } from "@/components/common/VersionLabel";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { CalendarModal } from "@/components/common/CalendarModal";
 import { Snackbar } from "@/components/common/Snackbar";
+import { DoctorMemoModal } from "@/components/memo/DoctorMemoModal";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { addDays, mdWithWeekday } from "@/lib/date";
 import { MoodSection } from "./MoodSection";
@@ -41,6 +42,7 @@ export function MobileApp({ date, setDate }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [calendar, setCalendar] = useState(false);
   const [logoutAsk, setLogoutAsk] = useState(false);
+  const [memoOpen, setMemoOpen] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
   // フォームの状態は、その日に属する（日や週が変わると、自然に破棄される）
   const [fs, setFs] = useState({ date, open: false, dirty: false, over: false });
@@ -155,6 +157,7 @@ export function MobileApp({ date, setDate }: Props) {
             {menuOpen && (
               <div role="menu" className="absolute right-0 top-12 z-50 w-56 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
                 <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); goPreview(); }} className="block min-h-12 w-full px-4 text-left text-sm hover:bg-brand-50">PDFプレビュー（表示中の週）</button>
+                <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); setMemoOpen(true); }} className="block min-h-12 w-full border-t border-line-soft px-4 text-left text-sm hover:bg-brand-50">診察メモ</button>
                 <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); guard(() => router.push("/settings")); }} className="block min-h-12 w-full border-t border-line-soft px-4 text-left text-sm hover:bg-brand-50">設定</button>
                 <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); setLogoutAsk(true); }} className="block min-h-12 w-full border-t border-line-soft px-4 text-left text-sm font-bold text-red-700 hover:bg-red-50">ログアウト</button>
               </div>
@@ -211,6 +214,7 @@ export function MobileApp({ date, setDate }: Props) {
       </main>
 
       <Snackbar />
+      <DoctorMemoModal open={memoOpen} onClose={() => setMemoOpen(false)} />
 
       <CalendarModal
         open={calendar}

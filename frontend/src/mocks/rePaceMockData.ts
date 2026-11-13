@@ -38,6 +38,7 @@ export const MOCK_USER: UserData = {
   email: "taro@example.com",
   week_start_day: 1,
   has_premium_access: false,
+  doctor_memo: null,
 };
 
 /** 行動の選択肢（クイックタグ）。睡眠を先頭に固定し、残りは利用回数の多い順。 */
