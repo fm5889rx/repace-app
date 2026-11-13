@@ -4,7 +4,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| 機能ID / 優先度 | F-07 / 必須 |
+| 機能ID / 優先度 | F-07 / 最初に作る |
 | 画面 | W-05 PDFプレビュー画面（`/preview?date=YYYY-MM-DD`） |
 | API | R-01 週の取得、A-04 ユーザー情報（`has_premium_access` の確認）、A-05 アクティベーション（モーダル。[PDF出力のアクティベーション](PDF出力のアクティベーション.md)） |
 | テーブル | users（R。A-05 は U）、week_start_settings、weeks、daily_summaries、activity_segments（R） |
