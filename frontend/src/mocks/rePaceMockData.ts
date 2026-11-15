@@ -54,7 +54,6 @@ export const INITIAL_PRESETS: Preset[] = [
   { name: "入浴", is_sleep: false, usage_count: 7 },
   { name: "散歩", is_sleep: false, usage_count: 6 },
   { name: "家事", is_sleep: false, usage_count: 5 },
-  { name: "介護", is_sleep: false, usage_count: 4 },
   { name: "TV", is_sleep: false, usage_count: 3 },
   { name: "リワーク", is_sleep: false, usage_count: 2 },
   { name: "読書", is_sleep: false, usage_count: 2 },
@@ -201,7 +200,7 @@ function overlapWeeks(): Record<string, WeekData> {
   const cur = fill(emptyWeek("2026-11-02"), {
     0: { segments: [seg("00:00", "07:30", "睡眠", true), seg("09:00", "10:30", "TV"), seg("09:30", "10:00", "食事"), seg("12:00", "13:30", "読書"), seg("12:30", "13:00", "食事")], summary: summary({ morning_mood: 50, fatigue: 40, day_mood: 50 }) },
     1: { segments: [seg("00:00", "08:00", "睡眠", true), seg("08:00", "09:00", "家事"), seg("08:30", "09:30", "tv".toUpperCase()), seg("14:00", "15:00", "散歩"), seg("14:15", "14:45", "Podcast")], summary: summary({ morning_mood: 55, fatigue: 50, day_mood: 50 }) },
-    2: { segments: [seg("00:00", "06:00", "睡眠", true), seg("10:00", "12:00", "介護"), seg("11:00", "11:30", "電話", false, true), seg("11:15", "11:45", "メモ")], summary: summary({ morning_mood: 60, fatigue: 45, day_mood: 75 }) },
+    2: { segments: [seg("00:00", "06:00", "睡眠", true), seg("10:00", "12:00", "家事"), seg("11:00", "11:30", "電話", false, true), seg("11:15", "11:45", "メモ")], summary: summary({ morning_mood: 60, fatigue: 45, day_mood: 75 }) },
   });
   return { [cur.start_date]: cur };
 }
