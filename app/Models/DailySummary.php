@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\DailySummaryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DailySummary extends Model
 {
     /** @use HasFactory<DailySummaryFactory> */
-    use HasFactory;
+    use HasFactory, HasUlids;
 
     /**
      * 属性のキャスト。

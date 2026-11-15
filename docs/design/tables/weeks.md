@@ -12,8 +12,8 @@
 
 | カラム | 型（Laravel） | DB の型 | NULL | 既定値 | 制約・備考 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| id | `id()` | bigint unsigned | × | 自動採番 | PK |
-| user_id | `foreignId('user_id')->constrained()->cascadeOnDelete()` | bigint unsigned | × | | FK → users.id |
+| id | `ulid('id')->primary()` | char(26) | × | モデルが ULID を生成 | PK |
+| user_id | `foreignUlid('user_id')->constrained()->cascadeOnDelete()` | char(26) | × | | FK → users.id |
 | start_date | `date('start_date')` | date | × | | 対象週の開始日。**その週の開始日を `week_start_settings` から計算した値と一致させる**（保存時に検証） |
 | weekly_goal | `text('weekly_goal')->nullable()` | text | ○ | NULL | 今週の目標（40文字以内。空は NULL）。**NEXT で暗号化**（`encrypted` キャスト）。上限は FormRequest だけが守る（[共通方針 8](00_共通方針.md)） |
 | weekly_reflection | `text('weekly_reflection')->nullable()` | text | ○ | NULL | 今週の所感（250文字以内。空は NULL。確定には必須）。**NEXT で暗号化**。上限は FormRequest だけが守る |

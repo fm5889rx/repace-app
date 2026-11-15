@@ -12,7 +12,7 @@
 
 | カラム | 型（Laravel） | DB の型 | NULL | 既定値 | 制約・備考 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| id | `id()` | bigint unsigned | × | 自動採番 | PK |
+| id | `ulid('id')->primary()` | char(26) | × | モデルが ULID を生成 | PK |
 | name | `string('name', 50)` | varchar(50) | × | | ユーザー名（表示名）。**重複可**。前後の空白を除去して保存 |
 | email | `string('email')` | varchar(255) | × | | **UNIQUE**。ログイン ID。小文字に正規化して保存 |
 | email_verified_at | `timestamp()->nullable()` | timestamp | ○ | NULL | Laravel 標準。メール認証は使わないため常に NULL（Q-79） |

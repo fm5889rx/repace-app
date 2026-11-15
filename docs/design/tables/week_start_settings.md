@@ -12,8 +12,8 @@
 
 | カラム | 型（Laravel） | DB の型 | NULL | 既定値 | 制約・備考 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| id | `id()` | bigint unsigned | × | 自動採番 | PK |
-| user_id | `foreignId('user_id')->constrained()->cascadeOnDelete()` | bigint unsigned | × | | FK → users.id |
+| id | `ulid('id')->primary()` | char(26) | × | モデルが ULID を生成 | PK |
+| user_id | `foreignUlid('user_id')->constrained()->cascadeOnDelete()` | char(26) | × | | FK → users.id |
 | week_start_day | `unsignedTinyInteger('week_start_day')` | tinyint unsigned | × | 1 | 開始曜日。**0=日, 1=月, … 6=土**（PHP/Carbon の `dayOfWeek` と同じ）。既定は月曜 |
 | effective_from | `date('effective_from')` | date | × | | この日以降の週に適用する。登録時の行は `2000-01-01` |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | |

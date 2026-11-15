@@ -12,8 +12,8 @@
 
 | カラム | 型（Laravel） | DB の型 | NULL | 既定値 | 制約・備考 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| id | `id()` | bigint unsigned | × | 自動採番 | PK。並び順の最後の決め手にだけ使う（R-02 は、開始・終了の順に挿入する） |
-| user_id | `foreignId('user_id')->constrained()->cascadeOnDelete()` | bigint unsigned | × | | FK → users.id |
+| id | `ulid('id')->primary()` | char(26) | × | モデルが ULID を生成 | PK。並び順の最後の決め手にだけ使う（R-02 は、開始・終了の順に挿入する） |
+| user_id | `foreignUlid('user_id')->constrained()->cascadeOnDelete()` | char(26) | × | | FK → users.id |
 | record_date | `date('record_date')` | date | × | | 記録日。区間はこの日の中に収まる（日をまたがない） |
 | start_minute | `unsignedSmallInteger('start_minute')` | smallint unsigned | × | | 開始。その日の0時からの分。**0〜1425の15の倍数** |
 | end_minute | `unsignedSmallInteger('end_minute')` | smallint unsigned | × | | 終了。**15〜1440の15の倍数**で、`start_minute` より大きい（1440 は 24:00） |
@@ -65,7 +65,7 @@ R-02 は、**その日の区間を丸ごと置き換える**（その日の他�
 
 - 同じ日を2つの端末が同時に保存しても、手順 1 の `weeks` の行のロックで直列になるため、区間が二重に残ることはない（後から保存した内容で置き換わる）。
 - 保存のたびに、その日の区間の `id` は振り直される。**`id` を他から参照しない**（`activity_presets` も区間を参照しない）。
-- TiDB の自動採番は、複数のサーバー間で挿入順どおりに増えるとは限らない。`id` は、同じ開始・同じ終了の区間の並びを毎回同じにするためだけに使う（並びの規則は F-03 の 2.1）。
+- `id`（ULID）は、複数のサーバー間では、作成順どおりに増えるとは限らない（同じミリ秒の場合）。`id` は、同じ開始・同じ終了の区間の並びを毎回同じにするためだけに使う（並びの規則は F-03 の 2.1）。
 - **R-06（日の削除）** は、同じトランザクションで、その日の `activity_segments` と `daily_summaries` を物理削除する（確定チェックは R-02 と同じ）。
 
 ## 4. 睡眠時間の計算（保存しない）

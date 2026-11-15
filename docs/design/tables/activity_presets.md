@@ -12,8 +12,8 @@
 
 | カラム | 型（Laravel） | DB の型 | NULL | 既定値 | 制約・備考 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| id | `id()` | bigint unsigned | × | 自動採番 | PK。並び順の最後の決め手（登録順）にも使う |
-| user_id | `foreignId('user_id')->constrained()->cascadeOnDelete()` | bigint unsigned | × | | FK → users.id |
+| id | `ulid('id')->primary()` | char(26) | × | モデルが ULID を生成 | PK。並び順の最後の決め手（登録順）にも使う |
+| user_id | `foreignUlid('user_id')->constrained()->cascadeOnDelete()` | char(26) | × | | FK → users.id |
 | label | `text('label')`（NEXT で `encrypted` キャスト） | text | × | | 選択肢の文言。前後の空白を除去し、**英字を大文字にそろえて保存**する（`activity_segments.content` と同じ正規化。P-01 の FormRequest でも同じ）。上限は `content` と同じ100文字（FormRequest が守る）。**NEXT で暗号化する列のため、最初から `text`**。暗号文は毎回変わるので UNIQUE にできず、重複の判定は次の `label_hash` で行う |
 | label_hash | `char('label_hash', 64)` | char(64) | × | | `label`（正規化後）の **HMAC-SHA256**（キーは `APP_KEY`。16進64文字）。同じ文言を重複させない UNIQUE と、学習での行の特定に使う。**今の段階（平文）から必ず入れる**（NEXT で列を足さないため）。`label` を保存・更新するときは、同じ処理でこの値も更新する（`ActivityPreset` モデルの1か所で計算する） |
 | is_sleep | `boolean('is_sleep')->default(false)` | tinyint(1) | × | false | 睡眠として扱う選択肢か。**「睡眠」だけ true**。選ぶと区間が睡眠になる |

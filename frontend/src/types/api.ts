@@ -6,7 +6,7 @@
 
 /** A-01・A-02・A-04 の data（ユーザー情報）。 */
 export interface UserData {
-  id: number;
+  id: string; // ULID（26文字）
   name: string;
   email: string;
   week_start_day: number; // 0=日〜6=土
