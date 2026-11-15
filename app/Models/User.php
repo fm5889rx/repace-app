@@ -29,6 +29,16 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, HasUlids, Notifiable;
 
     /**
+     * 作成直後（DB から読み直す前）の既定値。DB の既定値と同じにする（登録の応答に false を含めるため）。
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'has_premium_access' => false,
+        'doctor_memo' => null,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
