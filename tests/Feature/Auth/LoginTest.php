@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\UseCases\User\LoginAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
@@ -128,6 +129,24 @@ class LoginTest extends TestCase
         }
 
         $this->login(['email' => 'hanako@example.com', 'password' => 'password123'])->assertOk();
+    }
+
+    public function test_大文字小文字を変えても失敗回数は同じメールとして数えロックを回避できない(): void
+    {
+        $this->wrong('Taro@Example.com')->assertUnprocessable();
+        $this->wrong('TARO@EXAMPLE.COM')->assertUnprocessable();
+        $this->wrong('taro@example.com')->assertUnprocessable();
+        $this->wrong(' taro@EXAMPLE.com ')->assertUnprocessable();
+
+        $this->wrong('tArO@example.com')->assertStatus(429);
+        $this->login(['email' => 'TARO@example.com', 'password' => 'password123'])->assertStatus(429);
+    }
+
+    public function test_actionを直接呼んでも大文字のメールで認証できる(): void
+    {
+        $user = app(LoginAction::class)->execute('  TARO@Example.COM ', 'password123', '10.0.0.1');
+
+        $this->assertSame('taro@example.com', $user->email);
     }
 
     public function test_存在しないメールも同じ回数でロックされる(): void

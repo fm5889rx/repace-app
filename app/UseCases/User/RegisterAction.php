@@ -29,6 +29,9 @@ class RegisterAction
      */
     public function execute(array $data): User
     {
+        // FormRequest で正規化済みだが、Action を直接呼ぶ場合も、メールは小文字で保存する
+        $data['email'] = mb_strtolower(trim($data['email']));
+
         try {
             $user = DB::transaction(function () use ($data): User {
                 $user = User::create([

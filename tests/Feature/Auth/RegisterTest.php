@@ -82,6 +82,16 @@ class RegisterTest extends TestCase
         $this->assertTrue(Hash::check('password123', $user->password));
     }
 
+    public function test_スマホの自動大文字化のメールで登録しても小文字で保存されそのメールでログインできる(): void
+    {
+        $this->register(['email' => 'Taro@Example.com'])->assertCreated();
+        auth('web')->logout();
+
+        $this->assertSame('taro@example.com', User::firstOrFail()->email);
+        $this->withHeaders($this->spaHeaders())->postJson('/api/v1/login', ['email' => 'TARO@EXAMPLE.COM', 'password' => 'password123'])
+            ->assertOk()->assertJsonPath('data.email', 'taro@example.com');
+    }
+
     public function test_登録してもメールは送られない(): void
     {
         Mail::fake();

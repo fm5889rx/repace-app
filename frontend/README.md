@@ -20,6 +20,14 @@ npm run dev
 | W-04 設定 | `/settings` | 先行UIの範囲外（準備中の仮ページ） |
 | 404 / 403 / 500 | 存在しない URL（例 `/no-such-page`）／`/forbidden`／画面の描画エラー | 共通エラー画面。ログイン状態を保ったまま、「1つ前の画面に戻る」「今週の記録へ戻る」で戻れる。確定済みの週（`/?date=2026-10-26`）を操作するとスナックバー |
 
+### 認証だけ本物の API につなぐ（A-01〜A-04）
+
+ログイン・登録・ログアウト・起動時のログイン状態の確認は、Laravel の認証 API につながっている（`src/lib/api.ts`。Sanctum の Cookie 認証。`/api/*`・`/sanctum/*` は rewrites で Laravel へ中継）。週の記録・行動の選択肢・診察メモ・アクティベーションなどは、まだモックのまま（再読み込みで元に戻る）。
+
+1. リポジトリ直下で `docker compose up -d`、`docker compose exec php php artisan migrate:fresh --seed`（テストユーザー `taro@example.com` / `password123`）。
+2. `frontend/` で `npm run dev`（`.env.local` に `API_BASE_URL=http://localhost:8000`）。
+3. `NEXT_PUBLIC_USE_REAL_AUTH=false` にすると、API を使わないモックの認証に戻る（Laravel なしで画面だけ確認したいとき。`fail@example.com` が認証失敗、`locked@example.com` が24時間ロック、`dup@example.com` がメール重複）。
+
 ### モックの切り替え
 
 - 画面の左下の「🛠」ボタン（開発ツール）: 記録のシナリオ（標準／空／最大入力／重なる行動）、プレミアムアクセス、モックの「今日」（11/8 にすると週の確定ができる）、ログアウト。`NEXT_PUBLIC_MOCK_TOOLS=false` で非表示。

@@ -12,11 +12,12 @@ import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/AppStore";
 
 export function useRequireAuth() {
-  const { ready, user } = useAppStore();
+  const { ready, user, loggedOut } = useAppStore();
   const router = useRouter();
   useEffect(() => {
-    if (ready && !user) router.replace("/login");
-  }, [ready, user, router]);
+    // ログアウトの直後は、W-01 に「ログアウトしました。」を出す（F-02 の 2.2）
+    if (ready && !user) router.replace(loggedOut ? "/login?logged_out=1" : "/login");
+  }, [ready, user, loggedOut, router]);
   return { ready, user, allowed: ready && user !== null };
 }
 

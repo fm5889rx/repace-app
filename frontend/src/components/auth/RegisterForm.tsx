@@ -7,13 +7,15 @@
  * - 各欄を離れたときにその欄を検査し、送信時にすべてを検査する。直すとエラーはすぐ消える。
  * - パスワードの条件（8文字以上）は最初から常時表示する。2つのパスワード欄は別々に表示切替できる。
  * - ユーザー名は50文字以内（コードポイントで数える）。
- * モックの挙動: dup@example.com は「すでに登録されています」（422）、それ以外は成功してメイン画面へ。
+ * 本物の API（A-01）につながっている。422 は項目ごとのエラーを各欄の下に出し、パスワード2欄を空にする。
+ * （NEXT_PUBLIC_USE_REAL_AUTH=false のモックでは、dup@example.com が「すでに登録されています」。）
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/AppStore";
 import { countChars } from "@/lib/chars";
+import { ApiError, NETWORK_ERROR_MESSAGE } from "@/lib/api";
 import { AuthShell, Banner, Checking, Field, PasswordInput, SubmitButton, inputClass } from "./AuthParts";
 import { useRedirectIfAuthed } from "@/components/common/useAuthGuard";
 
@@ -54,6 +56,7 @@ export function RegisterForm() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   // PC（md 以上）はユーザー名の欄に自動でフォーカスする（スマホはしない）
   useEffect(() => {
@@ -91,16 +94,37 @@ export function RegisterForm() {
     setMsg(null);
     if (Object.keys(next).length) return;
     setBusy(true);
-    await new Promise((r) => setTimeout(r, 500)); // モックの通信待ち
-    if (v.email.trim().toLowerCase() === "dup@example.com") {
+    try {
+      await register({
+        name: v.name.trim(),
+        email: v.email.trim().toLowerCase(),
+        password: v.password,
+        password_confirmation: v.confirm,
+      });
+      router.push("/");
+    } catch (err) {
       setBusy(false);
-      setErrors({ email: "このメールアドレスはすでに登録されています。" });
-      setMsg("入力内容を確認してください。（パスワードは入力し直してください）");
-      setV((x) => ({ ...x, password: "", confirm: "" }));
-      return;
+      const e = err instanceof ApiError ? err : new ApiError(0, NETWORK_ERROR_MESSAGE);
+      if (e.status === 422) {
+        const first = (k: string) => e.errors[k]?.[0];
+        setErrors({
+          name: first("name"),
+          email: first("email"),
+          password: first("password"),
+          confirm: first("password_confirmation"),
+        });
+        setMsg("入力内容を確認してください。（パスワードは入力し直してください）");
+        setV((x) => ({ ...x, password: "", confirm: "" }));
+        // メール重複などでメールの欄にエラーがあるときは、メールの欄へフォーカスを移す（F-01 の 6）
+        if (first("email")) emailRef.current?.focus();
+      } else if (e.status === 403) {
+        // 画面の状態を作り直し、起動時の A-04 の確認でメイン画面へ進めるため、意図して再読み込みする
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/");
+      } else {
+        setMsg(e.isNetwork ? NETWORK_ERROR_MESSAGE : "サーバーでエラーが発生しました。しばらくしてからやり直してください。");
+      }
     }
-    register(v.name.trim(), v.email.trim().toLowerCase());
-    router.push("/");
   };
 
   return (
@@ -116,7 +140,7 @@ export function RegisterForm() {
         </Field>
         <Field label="メールアドレス" error={errors.email}>
           {({ id, describedBy, invalid }) => (
-            <input id={id} name="email" type="email" inputMode="email" autoComplete="username" value={v.email}
+            <input id={id} ref={emailRef} name="email" type="email" inputMode="email" autoComplete="username" value={v.email}
               aria-describedby={describedBy} aria-invalid={invalid || undefined}
               onChange={(e) => set("email", e.target.value)} onBlur={() => blur("email")} className={inputClass(invalid)} />
           )}

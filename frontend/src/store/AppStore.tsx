@@ -2,14 +2,15 @@
 
 /**
  * 【新規作成】frontend/src/store/AppStore.tsx
- * 先行 UI 実装用の、画面全体で共有する状態（モック）。
- * ログイン状態、プレミアムアクセス（has_premium_access）、週の記録、行動の選択肢、スナックバーを持つ。
- * API にはつながず、メモリ上の状態だけで動く（ログイン・プレミアム・今日・シナリオだけは
- * localStorage に残し、再読み込みで画面が最初に戻らないようにする）。
- * API をつなぐときは、各 action の中身を fetch に置き換える（呼ぶ側の画面は変えない）。
+ * 画面全体で共有する状態。
+ * - 認証（ログイン・登録・ログアウト・起動時のログイン状態の確認）は、本物の API（A-01〜A-04）につなぐ。
+ *   環境変数 NEXT_PUBLIC_USE_REAL_AUTH=false のときだけ、API を使わないモックで動く（画面だけの開発用）。
+ * - 週の記録・行動の選択肢・診察メモ・アクティベーションなどは、まだモック（メモリ上の状態）。
+ *   今日・シナリオ（とモック時のログイン）だけは localStorage に残し、再読み込みで画面が最初に戻らないようにする。
+ * API をつなぐ機能ごとに、各 action の中身を fetch に置き換える（呼ぶ側の画面は変えない）。
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { DaySummary, Segment, UserData, WeekData } from "@/types/api";
+import type { DaySummary, Segment, UserData, UserResponse, WeekData } from "@/types/api";
 import {
   INITIAL_PRESETS,
   MOCK_ACTIVATION_CODE,
@@ -19,10 +20,14 @@ import {
   type Preset,
   type ScenarioName,
 } from "@/mocks/rePaceMockData";
+import { ApiError, apiFetch } from "@/lib/api";
 import { weekStartOf } from "@/lib/date";
 import { sleepHoursOf, sortSegments } from "@/lib/time";
 
 const STORAGE_KEY = "repace-mock-session";
+
+/** 認証を本物の API につなぐか（既定は つなぐ。false のときだけモック）。 */
+export const USE_REAL_AUTH = process.env.NEXT_PUBLIC_USE_REAL_AUTH !== "false";
 
 /** 確定済みの週を編集しようとしたとき（API なら 403／409 に当たる）のスナックバーの文言。 */
 export const LOCKED_WEEK_MESSAGE = "この週は確定済みのため編集できません";
@@ -45,14 +50,19 @@ interface AppStore {
   /** localStorage からの復元が終わったか（終わるまで画面は「確認中…」を出す） */
   ready: boolean;
   user: UserData | null;
+  /** 利用者がログアウトした直後か（W-01 に「ログアウトしました。」を出すため。ログイン・登録の成功で戻す） */
+  loggedOut: boolean;
   today: string;
   scenario: ScenarioName;
   presets: Preset[];
   snack: Snack | null;
 
-  login: (email: string) => void;
-  register: (name: string, email: string) => void;
-  logout: () => void;
+  /** ログイン（A-02）。失敗は ApiError（422 認証失敗・429 ロック・403 ログイン済み・status 0 通信失敗）で投げる */
+  login: (email: string, password: string) => Promise<void>;
+  /** 登録（A-01）。失敗は ApiError（422 は errors に項目ごとのエラー）で投げる */
+  register: (input: { name: string; email: string; password: string; password_confirmation: string }) => Promise<void>;
+  /** ログアウト（A-03）。サーバー側のセッションが切れていても、画面は未ログインにする */
+  logout: () => Promise<void>;
   /** 週の取得（R-01 に当たる）。日付を含む週を返す。記録のない週は空の書式 */
   getWeek: (date: string) => WeekData;
   /**
@@ -105,6 +115,7 @@ function normalizeContent(s: string): string {
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<UserData | null>(null);
+  const [loggedOut, setLoggedOut] = useState(false);
   const [today, setTodayState] = useState("2026-11-04");
   const [scenario, setScenarioState] = useState<ScenarioName>("standard");
   const [weeks, setWeeks] = useState<Record<string, WeekData>>(() => buildScenario("standard"));
@@ -126,7 +137,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const p = JSON.parse(raw) as Persisted;
-        if (p.loggedIn) setUser(p.user);
+        if (p.loggedIn && !USE_REAL_AUTH) setUser(p.user);
         if (p.today) setTodayState(p.today);
         if (p.scenario) {
           setScenarioState(p.scenario);
@@ -136,7 +147,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* 保存領域が使えない環境でも、画面は動く */
     }
-    setReady(true);
+    if (!USE_REAL_AUTH) {
+      setReady(true);
+      return;
+    }
+    // 本物の認証: 起動時に A-04 でログイン状態を確認する（Cookie のセッションが有効なら 200）
+    let alive = true;
+    apiFetch<UserResponse>("/api/v1/user")
+      .then((r) => {
+        if (alive) setUser(r.data);
+      })
+      .catch(() => {
+        /* 401（未ログイン）や通信失敗は、未ログインとして扱う */
+      })
+      .finally(() => {
+        if (alive) setReady(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -288,15 +317,59 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     setPresets((prev) => prev.filter((p) => p.name !== name || p.is_sleep));
   }, []);
 
-  const login = useCallback((email: string) => {
-    setUser({ ...MOCK_USER, email, has_premium_access: false });
+  const login = useCallback(async (email: string, password: string): Promise<void> => {
+    if (!USE_REAL_AUTH) {
+      // モック: fail@example.com は認証失敗（422）、locked@example.com は24時間ロック（429）、それ以外は成功
+      await new Promise((r) => setTimeout(r, 450));
+      const mail = email.trim().toLowerCase();
+      if (mail === "locked@example.com") {
+        throw new ApiError(429, "ログインに5回失敗したため、24時間ログインできません。時間をおいてからやり直してください。");
+      }
+      if (mail === "fail@example.com") {
+        throw new ApiError(422, "メールアドレスまたはパスワードが正しくありません。", {
+          email: ["メールアドレスまたはパスワードが正しくありません。"],
+        });
+      }
+      setUser({ ...MOCK_USER, email: mail, has_premium_access: false });
+      return;
+    }
+    const r = await apiFetch<UserResponse>("/api/v1/login", { method: "POST", body: { email, password } });
+    setLoggedOut(false);
+    setUser(r.data);
   }, []);
 
-  const register = useCallback((name: string, email: string) => {
-    setUser({ ...MOCK_USER, name, email, has_premium_access: false });
-  }, []);
+  const register = useCallback(
+    async (input: { name: string; email: string; password: string; password_confirmation: string }): Promise<void> => {
+      if (!USE_REAL_AUTH) {
+        // モック: dup@example.com は「すでに登録されています」（422）、それ以外は成功
+        await new Promise((r) => setTimeout(r, 500));
+        const mail = input.email.trim().toLowerCase();
+        if (mail === "dup@example.com") {
+          throw new ApiError(422, "このメールアドレスはすでに登録されています。", {
+            email: ["このメールアドレスはすでに登録されています。"],
+          });
+        }
+        setUser({ ...MOCK_USER, name: input.name.trim(), email: mail, has_premium_access: false });
+        return;
+      }
+      const r = await apiFetch<UserResponse>("/api/v1/register", { method: "POST", body: input });
+      setLoggedOut(false);
+      setUser(r.data);
+    },
+    [],
+  );
 
-  const logout = useCallback(() => setUser(null), []);
+  const logout = useCallback(async (): Promise<void> => {
+    if (USE_REAL_AUTH) {
+      try {
+        await apiFetch<null>("/api/v1/logout", { method: "POST" });
+      } catch {
+        /* 401（すでに切れている）や通信失敗でも、画面は未ログインに戻す */
+      }
+    }
+    setLoggedOut(true);
+    setUser(null);
+  }, []);
 
   const activate = useCallback((code: string): boolean => {
     if (code.trim().toUpperCase() !== MOCK_ACTIVATION_CODE) return false;
@@ -323,11 +396,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppStore>(
     () => ({
-      ready, user, today, scenario, presets, snack,
+      ready, user, loggedOut, today, scenario, presets, snack,
       login, register, logout, getWeek, saveSegments, saveSummary, saveNotes, notifyLocked, confirmWeek,
       saveDoctorMemo, recordedDates, copyActivities, deletePreset, activate, setPremium, setScenario, setToday, resetMock, notify, dismissSnack,
     }),
-    [ready, user, today, scenario, presets, snack, login, register, logout, getWeek, saveSegments,
+    [ready, user, loggedOut, today, scenario, presets, snack, login, register, logout, getWeek, saveSegments,
       saveSummary, saveNotes, notifyLocked, confirmWeek, saveDoctorMemo, recordedDates, copyActivities, deletePreset, activate, setPremium, setScenario, setToday,
       resetMock, notify, dismissSnack],
   );

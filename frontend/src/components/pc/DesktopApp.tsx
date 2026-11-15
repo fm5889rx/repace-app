@@ -86,7 +86,7 @@ export function DesktopApp({ date, setDate }: Props) {
         onConfirm={() => { const a = pending; setPending(null); setUnsaved(false); a?.(); }}
         onCancel={() => setPending(null)}
       />
-      <ConfirmDialog open={logoutAsk} title="ログアウトしますか？" confirmLabel="ログアウト" danger onConfirm={() => { setLogoutAsk(false); logout(); router.replace("/login?logged_out=1"); }} onCancel={() => setLogoutAsk(false)} />
+      <ConfirmDialog open={logoutAsk} title="ログアウトしますか？" confirmLabel="ログアウト" danger onConfirm={() => { setLogoutAsk(false); void logout().then(() => router.replace("/login?logged_out=1")); }} onCancel={() => setLogoutAsk(false)} />
     </div>
   );
 }
