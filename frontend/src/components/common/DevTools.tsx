@@ -61,7 +61,7 @@ export function DevTools() {
           <div className="flex gap-2">
             <button type="button" onClick={s.resetMock} className="rounded border border-gray-300 px-2 py-1.5 hover:bg-gray-50">記録を最初に戻す</button>
             {s.user && (
-              <button type="button" onClick={s.logout} className="rounded border border-gray-300 px-2 py-1.5 hover:bg-gray-50">ログアウト</button>
+              <button type="button" onClick={() => void s.logout()} className="rounded border border-gray-300 px-2 py-1.5 hover:bg-gray-50">ログアウト</button>
             )}
           </div>
           <p className="mt-3 mb-1 font-bold">画面を確認する</p>

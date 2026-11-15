@@ -235,7 +235,7 @@ export function MobileApp({ date, setDate }: Props) {
         title="ログアウトしますか？"
         confirmLabel="ログアウト"
         danger
-        onConfirm={() => { setLogoutAsk(false); logout(); router.replace("/login?logged_out=1"); }}
+        onConfirm={() => { setLogoutAsk(false); void logout().then(() => router.replace("/login?logged_out=1")); }}
         onCancel={() => setLogoutAsk(false)}
       />
     </div>

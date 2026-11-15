@@ -3,15 +3,17 @@
 /**
  * 【新規作成】frontend/src/components/auth/LoginForm.tsx
  * W-01 ログイン画面のフォーム（設計書 F-02）。
- * - 必須（空欄）だけを画面で検査し、API（ここではモック）は呼ばない。
+ * - 必須（空欄）だけを画面で検査し、API（A-02。本物の API につながっている）は呼ばない。
  * - メッセージは、フォームの上のメッセージ欄に1件だけ出す（認証失敗・24時間ロック・セッション切れ・ログアウト後）。
  * - 成功したらメイン画面へ遷移する（常にメイン画面。戻り先は持たない）。
- * モックの挙動: fail@example.com は認証失敗（422）、locked@example.com は24時間ロック（429）、それ以外は成功。
+ * エラー: 422 は認証失敗の共通文言、429 は24時間ロック、403 はログイン済み（メイン画面へ）、通信失敗は設計書 3.4 の文言。
+ * （NEXT_PUBLIC_USE_REAL_AUTH=false のモックでは、fail@example.com が 422、locked@example.com が 429。）
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppStore } from "@/store/AppStore";
+import { ApiError, NETWORK_ERROR_MESSAGE } from "@/lib/api";
 import { AuthShell, Banner, Checking, Field, PasswordInput, SubmitButton, inputClass } from "./AuthParts";
 import { useRedirectIfAuthed } from "@/components/common/useAuthGuard";
 
@@ -56,22 +58,27 @@ export function LoginForm() {
     setSent(true);
     setMsg(null);
     setBusy(true);
-    await new Promise((r) => setTimeout(r, 450)); // モックの通信待ち
-    const mail = email.trim().toLowerCase();
-    if (mail === "locked@example.com") {
+    try {
+      await login(email.trim().toLowerCase(), password);
+      router.push("/");
+    } catch (err) {
       setBusy(false);
-      setMsg({ kind: "warn", text: "ログインに5回失敗したため、24時間ログインできません。時間をおいてからやり直してください。" });
-      return;
+      const e = err instanceof ApiError ? err : new ApiError(0, NETWORK_ERROR_MESSAGE);
+      if (e.status === 429) {
+        setMsg({ kind: "warn", text: e.message });
+      } else if (e.status === 422) {
+        setPassword("");
+        setMsg({ kind: "error", text: e.errors.email?.[0] ?? e.message });
+        pwRef.current?.querySelector("input")?.focus();
+      } else if (e.status === 403) {
+        // すでにログイン済み（別のタブなど）。メイン画面へ（A-04 の確認は、画面を開き直したときに行う）
+        // 画面の状態を作り直し、起動時の A-04 の確認でメイン画面へ進めるため、意図して再読み込みする
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/");
+      } else {
+        setMsg({ kind: "error", text: e.isNetwork ? NETWORK_ERROR_MESSAGE : "サーバーでエラーが発生しました。しばらくしてからやり直してください。" });
+      }
     }
-    if (mail === "fail@example.com") {
-      setBusy(false);
-      setPassword("");
-      setMsg({ kind: "error", text: "メールアドレスまたはパスワードが正しくありません。" });
-      pwRef.current?.querySelector("input")?.focus();
-      return;
-    }
-    login(mail);
-    router.push("/");
   };
 
   return (

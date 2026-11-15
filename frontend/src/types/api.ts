@@ -63,3 +63,8 @@ export interface WeekResponse {
 
 /** 食事の5項目のキー（F-04）。 */
 export type MealKey = "breakfast" | "lunch" | "snack" | "dinner" | "alcohol";
+
+/** A-01・A-02・A-04 のレスポンス（`data` の中がユーザー情報）。 */
+export interface UserResponse {
+  data: UserData;
+}
