@@ -31,7 +31,7 @@ class WeekStartSetting extends Model
     {
         return [
             'week_start_day' => 'integer',
-            'effective_from' => 'date',
+            'effective_from' => 'date:Y-m-d',
         ];
     }
 

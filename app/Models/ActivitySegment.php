@@ -30,7 +30,7 @@ class ActivitySegment extends Model
     protected function casts(): array
     {
         return [
-            'record_date' => 'date',
+            'record_date' => 'date:Y-m-d',
             'start_minute' => 'integer',
             'end_minute' => 'integer',
             'is_sleep' => 'boolean',
