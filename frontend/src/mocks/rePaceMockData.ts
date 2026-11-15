@@ -33,7 +33,7 @@ export const MOCK_ACTIVATION_CODE = "REPACE2026";
 
 /** モックのログインユーザー。 */
 export const MOCK_USER: UserData = {
-  id: 1,
+  id: "01m7eccadvq6petshd4sy4p985",
   name: "山田 太郎",
   email: "taro@example.com",
   week_start_day: 1,

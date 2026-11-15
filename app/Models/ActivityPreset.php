@@ -7,6 +7,7 @@ namespace App\Models;
 use Database\Factories\ActivityPresetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ActivityPreset extends Model
 {
     /** @use HasFactory<ActivityPresetFactory> */
-    use HasFactory;
+    use HasFactory, HasUlids;
 
     /** 登録時に作る初期の選択肢（この順に挿入する。先頭の「睡眠」だけ is_sleep=true）。 */
     public const INITIAL_LABELS = ['睡眠', '食事', '入浴', '散歩', '家事', 'TV', 'リワーク'];

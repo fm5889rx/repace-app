@@ -23,6 +23,31 @@ class BusinessTablesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_主キーと外部キーは_uli_dである(): void
+    {
+        $user = User::factory()->create();
+        $segment = ActivitySegment::factory()->create(['user_id' => $user->id]);
+
+        foreach ([$user->id, $segment->id, $segment->user_id] as $id) {
+            $this->assertMatchesRegularExpression('/^[0-9a-hjkmnp-tv-z]{26}$/', $id);
+        }
+        $this->assertSame($user->id, $segment->user_id);
+        $this->assertFalse($user->getIncrementing());
+    }
+
+    public function test_続けて作った行のidは作成順に並ぶ(): void
+    {
+        $user = User::factory()->create();
+        foreach (ActivityPreset::INITIAL_LABELS as $label) {
+            ActivityPreset::create(['user_id' => $user->id, 'label' => $label]);
+        }
+
+        $this->assertSame(
+            ActivityPreset::INITIAL_LABELS,
+            $user->activityPresets()->orderBy('id')->pluck('label')->all(),
+        );
+    }
+
     public function test_各テーブルの列がそろっている(): void
     {
         $columns = [

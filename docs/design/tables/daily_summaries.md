@@ -12,8 +12,8 @@
 
 | カラム | 型（Laravel） | DB の型 | NULL | 既定値 | 制約・備考 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| id | `id()` | bigint unsigned | × | 自動採番 | PK |
-| user_id | `foreignId('user_id')->constrained()->cascadeOnDelete()` | bigint unsigned | × | | FK → users.id |
+| id | `ulid('id')->primary()` | char(26) | × | モデルが ULID を生成 | PK |
+| user_id | `foreignUlid('user_id')->constrained()->cascadeOnDelete()` | char(26) | × | | FK → users.id |
 | record_date | `date('record_date')` | date | × | | 記録日 |
 | morning_mood | `unsignedTinyInteger('morning_mood')->nullable()` | tinyint unsigned | ○ | NULL | 朝の気分（◯）。**5〜100の5の倍数**。未入力は NULL |
 | fatigue | `unsignedTinyInteger('fatigue')->nullable()` | tinyint unsigned | ○ | NULL | 疲労感（△）の**強さ**。5〜100の5の倍数（大きいほど強い）。画面の「元気の残量」（100−強さ）への変換は**フロントエンドだけ**で行い、API・DB は強さのまま持つ（F-05 の 2.1） |
