@@ -30,9 +30,10 @@
 | 名前 | 内容 | 目的 |
 | :--- | :--- | :--- |
 | PRIMARY | (id) | — |
-| activity_segments_user_id_record_date_start_minute_end_minute_index | INDEX (user_id, record_date, start_minute, end_minute) | 週の取得（R-01。日付範囲で絞り、`record_date`・`start_minute`・`end_minute` の順に並べる）、日の保存・削除（R-02・R-06。`user_id` と `record_date` で絞る）、最新の記録日 L（`max(record_date)`。F-09）を、1つの索引でまかなう。外部キーの索引も兼ねる（先頭が `user_id`） |
+| activity_segments_user_date_start_end_index | INDEX (user_id, record_date, start_minute, end_minute) | 週の取得（R-01。日付範囲で絞り、`record_date`・`start_minute`・`end_minute` の順に並べる）、日の保存・削除（R-02・R-06。`user_id` と `record_date` で絞る）、最新の記録日 L（`max(record_date)`。F-09）を、1つの索引でまかなう。外部キーの索引も兼ねる（先頭が `user_id`） |
 | 外部キー | user_id → users.id（ON DELETE CASCADE） | — |
 
+- 索引名は、MySQL の識別子の上限（64文字）に収めるため、Laravel の自動の名前（67文字）ではなく短い名前を明示する（実装時に判明。2026-11-16）。
 - 設計書 4.2 の索引は (user_id, record_date, start_minute) だったが、取得の並べ替え（開始→終了）まで索引で済むよう、`end_minute` を足す。
 - **UNIQUE 制約は設けない**。同じ時間帯に最大2つまで重なる区間を認め、同じ内容・同じ時間の区間が2つあってもよいため。重なりの上限は、アプリで検証する（下の 2）。
 
