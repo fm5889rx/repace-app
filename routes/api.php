@@ -2,11 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Activity\RecordedDaysController;
+use App\Http\Controllers\Activity\SaveController;
+use App\Http\Controllers\ActivityPreset\DestroyController;
+use App\Http\Controllers\ActivityPreset\IndexController;
+use App\Http\Controllers\ActivityPreset\StoreController;
 use App\Http\Controllers\Auth\CurrentUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Week\ShowController;
 use App\Http\Middleware\RejectAuthenticated;
 use Illuminate\Support\Facades\Route;
 
@@ -34,4 +40,14 @@ Route::middleware(RejectAuthenticated::class)->group(function (): void {
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', LogoutController::class)->name('logout');
     Route::get('/user', CurrentUserController::class)->name('user');
+
+    // R-01 週の取得、R-02 行動記録の保存（過去日のコピー F-13 も同じ）、R-08 行動がある日の一覧
+    Route::get('/weeks/{date}', ShowController::class)->name('weeks.show');
+    Route::put('/days/{date}/activities', SaveController::class)->name('days.activities.save');
+    Route::get('/activity-days', RecordedDaysController::class)->name('activity-days');
+
+    // R-05 選択肢の一覧、P-01 追加、P-02 削除
+    Route::get('/activity-presets', IndexController::class)->name('activity-presets.index');
+    Route::post('/activity-presets', StoreController::class)->name('activity-presets.store');
+    Route::delete('/activity-presets/{id}', DestroyController::class)->name('activity-presets.destroy');
 });

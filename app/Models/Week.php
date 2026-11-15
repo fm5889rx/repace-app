@@ -31,7 +31,7 @@ class Week extends Model
     protected function casts(): array
     {
         return [
-            'start_date' => 'date',
+            'start_date' => 'date:Y-m-d',
             'is_confirmed' => 'boolean',
             'confirmed_at' => 'datetime',
         ];

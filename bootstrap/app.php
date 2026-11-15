@@ -1,10 +1,12 @@
 <?php
 
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,5 +28,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // 未ログインで保護された API を呼んだとき（401）。フロントは W-01 へ遷移する（設計書 5.3）
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             return response()->json(['message' => 'ログインしていません。'], 401);
+        });
+
+        // 存在しない資源・他人の資源（404）。モデル名などの内部情報を出さず、存在の有無も漏らさない
+        $exceptions->render(function (ModelNotFoundException|NotFoundHttpException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => '見つかりませんでした。'], 404);
+            }
         });
     })->create();

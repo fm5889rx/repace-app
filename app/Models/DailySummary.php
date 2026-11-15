@@ -34,7 +34,7 @@ class DailySummary extends Model
     protected function casts(): array
     {
         return [
-            'record_date' => 'date',
+            'record_date' => 'date:Y-m-d',
             'morning_mood' => 'integer',
             'fatigue' => 'integer',
             'day_mood' => 'integer',
