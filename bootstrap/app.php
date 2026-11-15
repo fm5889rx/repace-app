@@ -5,6 +5,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -28,6 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // 未ログインで保護された API を呼んだとき（401）。フロントは W-01 へ遷移する（設計書 5.3）
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             return response()->json(['message' => 'ログインしていません。'], 401);
+        });
+
+        // 試行・呼び出しが多すぎる（429。A-05・R-09）。設計書 3.4 の文言
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            return response()->json(['message' => '試行回数が多すぎます。しばらくしてからやり直してください。'], 429, $e->getHeaders());
         });
 
         // 存在しない資源・他人の資源（404）。モデル名などの内部情報を出さず、存在の有無も漏らさない
