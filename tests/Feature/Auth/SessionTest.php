@@ -43,6 +43,7 @@ class SessionTest extends TestCase
 
     public function test_ユーザー情報にidと名前とメールとプレミアムと診察メモが含まれる(): void
     {
+        $this->today(); // 2026-11-16（月）。今週は未確定なので、選べる最初の日は今週の開始日
         $user = User::factory()->create(['name' => '山田太郎', 'email' => 'taro@example.com']);
         $user->forceFill(['doctor_memo' => '夜の睡眠について相談する'])->save();
         WeekStartSetting::factory()->create(['user_id' => $user->id, 'week_start_day' => 1, 'effective_from' => '2000-01-01']);
@@ -57,6 +58,7 @@ class SessionTest extends TestCase
                 'week_start_day' => 1,
                 'has_premium_access' => false,
                 'doctor_memo' => '夜の睡眠について相談する',
+                'week_start_selectable_from' => '2026-11-16',
             ]]);
     }
 

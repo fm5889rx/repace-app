@@ -8,9 +8,8 @@ use App\Exceptions\WeekConfirmedException;
 use App\Models\ActivityPreset;
 use App\Models\ActivitySegment;
 use App\Models\User;
-use App\Models\Week;
 use App\Services\SleepCalculator;
-use App\Services\WeekCalendar;
+use App\Services\WeekLock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -24,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SaveActivitiesAction
 {
-    public function __construct(private readonly WeekCalendar $calendar, private readonly SleepCalculator $sleep) {}
+    public function __construct(private readonly WeekLock $lock, private readonly SleepCalculator $sleep) {}
 
     /**
      * その日の区間を置き換え、保存後の区間と睡眠時間（分）を返す。
@@ -37,13 +36,8 @@ class SaveActivitiesAction
     public function execute(User $user, CarbonImmutable $date, array $segments): array
     {
         $day = $date->toDateString();
-        $weekStart = $this->calendar->weekContaining($this->calendar->settingsOf($user), $date)->start;
-
-        DB::transaction(function () use ($user, $day, $weekStart, $segments): void {
-            $week = $this->lockedWeek($user, $weekStart->toDateString());
-            if ($week->is_confirmed) {
-                throw new WeekConfirmedException;
-            }
+        DB::transaction(function () use ($user, $date, $day, $segments): void {
+            $this->lock->lockUnconfirmed($user, $date); // 確定済みなら 409
 
             // 学習の差分用に、保存前の内容を控える
             $before = ActivitySegment::where('user_id', $user->id)->where('record_date', $day)->pluck('content')->all();
@@ -57,24 +51,6 @@ class SaveActivitiesAction
         });
 
         return $this->read($user, $date);
-    }
-
-    /**
-     * 週の行を取得し、なければ作り、行ロック（lockForUpdate）をかけて取得し直す。
-     * 同時に別の処理が作って UNIQUE 違反になったときは、エラーにせず取得し直す。
-     */
-    private function lockedWeek(User $user, string $start): Week
-    {
-        $exists = Week::where('user_id', $user->id)->where('start_date', $start)->exists();
-        if (! $exists) {
-            try {
-                Week::create(['user_id' => $user->id, 'start_date' => $start]);
-            } catch (QueryException) {
-                // 同時に作られた。次の取得で拾う
-            }
-        }
-
-        return Week::where('user_id', $user->id)->where('start_date', $start)->lockForUpdate()->firstOrFail();
     }
 
     /**
