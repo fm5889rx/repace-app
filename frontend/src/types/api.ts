@@ -12,6 +12,7 @@ export interface UserData {
   week_start_day: number; // 0=日〜6=土
   has_premium_access: boolean; // PDF の印刷・保存を使えるか（アクティベーション済みか）
   doctor_memo: string | null; // 診察メモ（F-12。500文字以内。W-05 の印刷には載せない）
+  week_start_selectable_from?: string; // P（W-04 で選べる最初の日。A-04 が返す）
 }
 
 /** 行動の区間（R-01 の segments の要素）。時刻は "HH:MM"（15分刻み、終了は "24:00" まで）。 */
