@@ -17,6 +17,7 @@ import { useWeekNav } from "@/components/common/useWeekNav";
 import { VersionLabel } from "@/components/common/VersionLabel";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { CalendarModal } from "@/components/common/CalendarModal";
+import { ManualLink } from "@/components/common/ManualLink";
 import { Snackbar } from "@/components/common/Snackbar";
 import { DoctorMemoModal } from "@/components/memo/DoctorMemoModal";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
@@ -159,6 +160,7 @@ export function MobileApp({ date, setDate }: Props) {
                 <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); goPreview(); }} className="block min-h-12 w-full px-4 text-left text-sm hover:bg-brand-50">PDFプレビュー（表示中の週）</button>
                 <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); setMemoOpen(true); }} className="block min-h-12 w-full border-t border-line-soft px-4 text-left text-sm hover:bg-brand-50">診察メモ</button>
                 <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); guard(() => router.push("/settings")); }} className="block min-h-12 w-full border-t border-line-soft px-4 text-left text-sm hover:bg-brand-50">設定</button>
+                <ManualLink role="menuitem" onClick={() => setMenuOpen(false)} className="block min-h-12 w-full border-t border-line-soft px-4 py-3 text-left text-sm hover:bg-brand-50"><span aria-hidden="true">📖 </span>使い方ガイド</ManualLink>
                 <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); setLogoutAsk(true); }} className="block min-h-12 w-full border-t border-line-soft px-4 text-left text-sm font-bold text-red-700 hover:bg-red-50">ログアウト</button>
               </div>
             )}

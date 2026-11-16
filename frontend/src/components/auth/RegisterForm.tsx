@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ManualLink } from "@/components/common/ManualLink";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/AppStore";
 import { countChars } from "@/lib/chars";
@@ -163,6 +164,11 @@ export function RegisterForm() {
       <p className="mt-5 text-center text-xs text-muted">
         すでにアカウントをお持ちの方は{" "}
         <Link href="/login" className="whitespace-nowrap font-bold text-brand-700 underline underline-offset-2">ログインはこちら</Link>
+      </p>
+      <p className="mt-3 text-center text-xs">
+        <ManualLink className="whitespace-nowrap font-bold text-brand-700 underline underline-offset-2">
+          <span aria-hidden="true">📖 </span>はじめての方へ（かんたん操作ガイド）
+        </ManualLink>
       </p>
     </AuthShell>
   );

@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RePace（リペース）かんたん操作ガイド</title>
+<!--
+  利用者向けマニュアル（PDF出力用）。ブラウザで開いて「印刷」→「PDFとして保存」（A4・縦・余白あり）で、PDFにできます。
+  - 画像は images/ に置いています。同じファイル名で差し替えるだけで、画像を入れ替えられます。
+  - 色は RePace 本体と同じ: 背景 #F9F8F4、アクセント #1E6F64。
+-->
+<style>
+  :root {
+    --bg: #F9F8F4;
+    --teal: #1E6F64;
+    --teal-soft: #E6F2EF;
+    --teal-line: #A9D6CE;
+    --ink: #26323A;
+    --muted: #66737C;
+    --line: #DDD8CD;
+    --warm: #FDF3DC;
+    --warm-line: #F0D9A4;
+    --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0 auto; max-width: 210mm; padding: 0 14mm;
+    color: var(--ink); background: var(--bg);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+    font-size: 10.5pt; line-height: 1.75; letter-spacing: 0.02em;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 16mm 14mm 18mm;
+    @bottom-center { content: "RePace かんたん操作ガイド　" counter(page); font-size: 8.5pt; color: #8a8a8a; }
+  }
+  @media print {
+    html, body { background: var(--bg); }
+    body { max-width: none; padding: 0; }
+  }
+
+  /* ---- 見出し ---- */
+  .chapter { break-before: page; padding-top: 0; }
+  .chapter-head { display: flex; align-items: center; gap: 5mm; margin-bottom: 6mm; break-after: avoid; }
+  .chapter-no {
+    flex: none; width: 17mm; height: 17mm; border-radius: 50%; background: var(--teal); color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-weight: 700;
+  }
+  .chapter-no small { font-size: 7pt; font-weight: 500; }
+  .chapter-no b { font-size: 16pt; }
+  h1.chapter-title { margin: 0; font-size: 19pt; line-height: 1.4; color: var(--teal); }
+  h2 {
+    margin: 7mm 0 3mm; padding: 1.5mm 0 1.5mm 4mm; border-left: 2.2mm solid var(--teal);
+    font-size: 14pt; line-height: 1.5; color: var(--ink); break-after: avoid;
+  }
+  h3 { margin: 6mm 0 2mm; font-size: 12pt; color: var(--teal); break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  .lead { font-size: 11.5pt; color: #3d4b53; }
+  .small { font-size: 9.5pt; color: var(--muted); }
+
+  /* ---- カード・コラム ---- */
+  .card { background: var(--card); border: 0.3mm solid var(--line); border-radius: 4mm; padding: 4.5mm 5mm; margin: 0 0 4mm; break-inside: avoid; }
+  .card > :last-child { margin-bottom: 0; }
+  .column { background: var(--warm); border: 0.3mm solid var(--warm-line); border-radius: 4mm; padding: 4mm 5mm; margin: 5mm 0; break-inside: avoid; }
+  .column .ttl { display: inline-block; font-weight: 700; color: #7a5a00; margin-bottom: 1mm; }
+  .column > :last-child { margin-bottom: 0; }
+  .note { background: var(--teal-soft); border: 0.3mm solid var(--teal-line); border-radius: 4mm; padding: 4mm 5mm; margin: 5mm 0; break-inside: avoid; }
+  .note .ttl { font-weight: 700; color: var(--teal); }
+  .note > :last-child { margin-bottom: 0; }
+  .warn { background: #FFF1F0; border: 0.3mm solid #F2C5C0; border-radius: 4mm; padding: 4mm 5mm; margin: 5mm 0; break-inside: avoid; }
+  .warn .ttl { font-weight: 700; color: #B0382E; }
+  .warn > :last-child { margin-bottom: 0; }
+
+  /* ---- 手順（番号つき） ---- */
+  .steps { list-style: none; margin: 0 0 4mm; padding: 0; counter-reset: step; }
+  .steps > li {
+    counter-increment: step; position: relative; padding: 0 0 0 11mm; margin: 0 0 3.2mm; break-inside: avoid;
+  }
+  .steps > li::before {
+    content: counter(step); position: absolute; left: 0; top: 0.6mm; width: 7.5mm; height: 7.5mm; border-radius: 50%;
+    background: var(--teal); color: #fff; font-weight: 700; font-size: 10pt; line-height: 7.5mm; text-align: center;
+  }
+  .steps > li b { color: var(--teal); }
+  ul.dots { margin: 0 0 3mm; padding-left: 5.5mm; }
+  ul.dots li { margin-bottom: 1.2mm; }
+  .btn { display: inline-block; padding: 0 2.4mm; border: 0.3mm solid var(--teal); border-radius: 2mm; background: #fff; color: var(--teal); font-weight: 700; line-height: 1.6; white-space: nowrap; }
+  .btn.fill { background: var(--teal); color: #fff; }
+  .key { display: inline-block; padding: 0 1.8mm; border: 0.3mm solid #bbb; border-radius: 1.5mm; background: #fff; font-size: 9.5pt; white-space: nowrap; }
+
+  /* ---- 画像つきの段落（左に文章、右にスマホ画面） ---- */
+  .with-shot { display: grid; grid-template-columns: 1fr 48mm; gap: 6mm; align-items: start; margin: 0 0 5mm; }
+  .with-shot.wide { grid-template-columns: 1fr 56mm; }
+  .with-shot.left { grid-template-columns: 48mm 1fr; }
+  .with-shot > .body > :last-child { margin-bottom: 0; }
+  .two-shots { display: grid; grid-template-columns: repeat(2, 52mm); gap: 8mm; justify-content: center; margin: 3mm 0 5mm; break-inside: avoid; }
+
+  figure.shot { margin: 0; break-inside: avoid; }
+  figure.shot .frame { position: relative; border: 0.35mm solid #cfcabf; border-radius: 4mm; overflow: hidden; background: #fff; box-shadow: 0 1mm 3mm rgba(0,0,0,.10); }
+  figure.shot img { display: block; width: 100%; height: auto; }
+  figure.shot figcaption { margin-top: 1.6mm; font-size: 8.5pt; line-height: 1.5; color: var(--muted); text-align: center; }
+  figure.pc { margin: 4mm auto 5mm; max-width: 165mm; }
+  figure.pc .frame { border-radius: 2.5mm; }
+  /* 画面の中の目印（番号） */
+  .pin {
+    position: absolute; transform: translate(-50%, -50%); width: 6.2mm; height: 6.2mm; border-radius: 50%;
+    background: #D9482B; color: #fff; font-size: 9pt; font-weight: 700; line-height: 6.2mm; text-align: center;
+    border: 0.5mm solid #fff; box-shadow: 0 0.4mm 1.2mm rgba(0,0,0,.35);
+  }
+  .pin-list { margin: 0 0 3mm; padding: 0; list-style: none; }
+  .pin-list li { position: relative; padding-left: 8mm; margin-bottom: 1.6mm; }
+  .pin-list li > i {
+    position: absolute; left: 0; top: 0.8mm; width: 5.6mm; height: 5.6mm; border-radius: 50%; background: #D9482B; color: #fff;
+    font-style: normal; font-size: 8.5pt; font-weight: 700; line-height: 5.6mm; text-align: center;
+  }
+
+  /* ---- 差し替え枠 ---- */
+  .placeholder {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2mm;
+    min-height: 62mm; border: 0.5mm dashed var(--teal); border-radius: 4mm; background: repeating-linear-gradient(45deg, #fff, #fff 3mm, #F3F8F6 3mm, #F3F8F6 6mm);
+    color: var(--teal); padding: 6mm; break-inside: avoid;
+  }
+  .placeholder b { font-size: 12pt; }
+  .placeholder span { font-size: 9pt; color: var(--muted); max-width: 120mm; }
+
+  /* ---- 表紙 ---- */
+  .cover { min-height: 262mm; display: flex; flex-direction: column; justify-content: space-between; padding: 14mm 4mm 4mm; break-after: page; }
+  .cover .logo { font-size: 15pt; font-weight: 800; letter-spacing: 0.12em; color: var(--teal); }
+  .cover .hero { text-align: center; margin: 18mm 0 10mm; }
+  .cover .badge {
+    width: 44mm; height: 44mm; margin: 0 auto 10mm; border-radius: 12mm; background: var(--teal); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 25pt; font-weight: 800; letter-spacing: 0.04em;
+    box-shadow: 0 2mm 6mm rgba(30,111,100,.28);
+  }
+  .cover h1 { margin: 0; font-size: 26pt; line-height: 1.5; color: var(--ink); }
+  .cover h1 em { display: block; font-style: normal; font-size: 13pt; font-weight: 500; color: var(--teal); margin-top: 3mm; letter-spacing: 0.06em; }
+  .cover .welcome { margin: 9mm auto 0; max-width: 128mm; font-size: 11.5pt; text-align: center; color: #3d4b53; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .three .card { text-align: center; padding: 5mm 3.5mm; margin: 0; }
+  .three .ico { font-size: 22pt; line-height: 1.2; }
+  .three h3 { margin: 1.5mm 0 1.5mm; font-size: 11pt; color: var(--teal); }
+  .three p { font-size: 9.5pt; line-height: 1.7; color: #4b5961; }
+  .cover .foot { margin-top: 8mm; font-size: 9pt; color: var(--muted); text-align: center; }
+
+  /* ---- 目次・流れ ---- */
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 4mm 0 5mm; counter-reset: f; }
+  .flow > div { position: relative; background: #fff; border: 0.3mm solid var(--line); border-radius: 4mm; padding: 4mm 4mm 4mm; text-align: center; break-inside: avoid; }
+  .flow > div::after { content: "▶"; position: absolute; right: -4.2mm; top: 50%; transform: translateY(-50%); color: var(--teal); font-size: 9pt; }
+  .flow > div:last-child::after { display: none; }
+  .flow b { display: block; color: var(--teal); }
+  .flow span { font-size: 9.5pt; color: var(--muted); line-height: 1.6; display: block; }
+  .toc { list-style: none; margin: 0; padding: 0; }
+  .toc li { display: flex; align-items: baseline; gap: 3mm; padding: 1.6mm 0; border-bottom: 0.2mm dotted #c9c4b8; }
+  .toc li b { color: var(--teal); min-width: 22mm; }
+
+  /* ---- 表（早見表） ---- */
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; background: #fff; border-radius: 3mm; overflow: hidden; break-inside: avoid; }
+  th, td { border: 0.25mm solid var(--line); padding: 2mm 3mm; text-align: left; font-size: 10pt; line-height: 1.6; vertical-align: top; }
+  th { background: var(--teal-soft); color: var(--teal); }
+
+  .compact th, .compact td { padding: 0.9mm 3mm; }
+  .compact .card { padding: 2.6mm 4.5mm; margin-bottom: 2.2mm; }
+  .compact .card p { margin: 0.5mm 0 0; }
+  .compact h2 { margin-top: 5mm; }
+
+  /* サーバー起動のコラムの見本 */
+  .sample-msg { display: inline-block; padding: 1.5mm 4mm; border-radius: 3mm; background: #1f2937; color: #fff; font-size: 9.5pt; margin: 1mm 0 2mm; }
+
+  /* ---- スマホの画面で読むとき（画面のみ。印刷・PDFには影響しない） ----
+     横に並べている部分（文章＋画像、画像2枚、3列の枠）を縦に並べ、文字の列が細くならないようにする。 */
+  @media screen and (max-width: 640px) {
+    body { padding: 0 5mm; }
+    .with-shot, .with-shot.wide, .with-shot.left { grid-template-columns: 1fr; gap: 4mm; }
+    .with-shot > figure.shot { width: 62mm; max-width: 100%; margin: 0 auto; }
+    .two-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+    .three, .flow { grid-template-columns: 1fr; }
+    h1.chapter-title { font-size: 16pt; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================== 表紙 ============================== -->
+<section class="cover">
+  <div class="logo">RePace</div>
+  <div class="hero">
+    <div class="badge">RePace</div>
+    <h1>RePace（リペース）<br>かんたん操作ガイド
+      <em>〜 日々の記録から、診察時の印刷まで 〜</em></h1>
+    <p class="welcome">体調がすぐれない日があっても、だいじょうぶです。<br>できる日に、できる分だけ。このガイドは、あわてず、ゆっくり読み進められるように作りました。</p>
+  </div>
+  <div>
+    <h2 style="border:none;padding:0;text-align:center;margin:0 0 4mm;color:var(--teal);font-size:13pt;">RePaceでできる3つのこと</h2>
+    <div class="three">
+      <div class="card"><div class="ico">📱</div><h3>かんたんに記録</h3><p>スマホでも、パソコンでも。1日の気分や行動を、タップするだけで記録できます。</p></div>
+      <div class="card"><div class="ico">📈</div><h3>体調が自動でグラフに</h3><p>入力した気分と疲労感が、折れ線グラフになります。1週間の流れがひと目でわかります。</p></div>
+      <div class="card"><div class="ico">🖨️</div><h3>診察用の用紙を印刷</h3><p>お医者さんにそのまま渡せる、A4横向き1枚の用紙を作れます。コピーの手間はいりません。</p></div>
+    </div>
+    <p class="foot">このガイドは RePace Ver.1.0.0 の画面をもとに作っています。</p>
+  </div>
+</section>
+
+<!-- ============================== はじめに ============================== -->
+<section>
+  <h2 style="margin-top:2mm;">はじめに ― RePaceの使い方の流れ</h2>
+  <p class="lead">RePaceは、リワーク（復職支援）で使う「生活記録表」を、スマホやパソコンで書けるようにしたアプリです。<b>毎日の記録</b>をつけて、<b>1週間の終わりにまとめ</b>、診察の前に<b>用紙を印刷</b>します。</p>
+  <div class="flow">
+    <div><b>① 毎日、記録する</b><span>気分・疲労感・行動・食事・日記を、思い出せる範囲で</span></div>
+    <div><b>② 週の終わりに確定</b><span>目標と感想を書いて、1週間をまとめる</span></div>
+    <div><b>③ 用紙を印刷する</b><span>A4横向き1枚のPDFを作って、診察へ</span></div>
+  </div>
+  <div class="note">
+    <div class="ttl">💡 気楽に、続けることがいちばん大切です</div>
+    <p>すべての欄を埋める必要はありません。書けるところだけで大丈夫です。しんどい日は、気分を1つ選ぶだけでも立派な記録です。</p>
+  </div>
+  <h2>このガイドの内容</h2>
+  <ul class="toc">
+    <li><b>第1章</b>はじめの準備（新規登録とログイン）</li>
+    <li><b>第2章</b>毎日の記録をつける（スマホ版）</li>
+    <li><b>第3章</b>毎日の記録をつける（パソコン版）</li>
+    <li><b>第4章</b>1週間のまとめと「週の確定」</li>
+    <li><b>第5章</b>診察の準備（用紙の印刷・PDF保存／診察メモ）</li>
+    <li><b>第6章</b>週の始まる曜日を変える（設定）</li>
+    <li><b>おまけ</b>入力の目安の早見表／こまったときは</li>
+  </ul>
+  <h2>画面の言葉</h2>
+  <table>
+    <tr><th style="width:26mm">言葉</th><th>意味</th></tr>
+    <tr><td>タップ</td><td>スマホの画面を、指で軽く1回さわること。</td></tr>
+    <tr><td>スワイプ</td><td>画面にふれたまま、指を横（または縦）にすべらせること。</td></tr>
+    <tr><td>ログイン</td><td>メールアドレスとパスワードで、アプリに入ること。</td></tr>
+    <tr><td>確定</td><td>1週間の記録を「完成」にして、あとから変えられないようにすること（第4章）。</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 第1章 ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="chapter-no"><small>第</small><b>1</b><small>章</small></div><h1 class="chapter-title">はじめの準備<br><span style="font-size:12pt;color:var(--muted);font-weight:500">新規登録とログイン</span></h1></div>
+  <p class="lead">最初に、あなた専用の場所（アカウント）を作ります。メールアドレスとパスワードがあれば、1〜2分で終わります。</p>
+
+  <h2>1. 新規登録のしかた</h2>
+  <div class="with-shot">
+    <div class="body">
+      <ol class="steps">
+        <li>ログイン画面の下にある <span class="btn">新規登録はこちら</span> をタップします。</li>
+        <li>次の4つを入力します。
+          <ul class="dots">
+            <li><b>ユーザー名</b>：画面に出る名前です（50文字まで。ニックネームで大丈夫です）</li>
+            <li><b>メールアドレス</b>：ログインのときに使います</li>
+            <li><b>パスワード</b>：8文字以上で決めます</li>
+            <li><b>パスワード（確認用）</b>：もう一度、同じものを入れます</li>
+          </ul>
+        </li>
+        <li>いちばん下の <span class="btn fill">登録</span> をタップします。<br>登録できると、そのままアプリの画面（記録の画面）に進みます。</li>
+      </ol>
+      <div class="note">
+        <div class="ttl">💡 入力のヒント</div>
+        <p>パスワード欄の右にある「目のマーク」をタップすると、入力した文字が見えます。まちがいを減らせます。</p>
+        <p>パスワードを忘れたときの再設定の機能は、今はありません。パスワードは忘れないように、安全な場所に控えておいてください。</p>
+      </div>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w02-register-sp.png" alt="新規登録の画面"></div><figcaption>新規登録の画面（スマホ）</figcaption></figure>
+  </div>
+
+  <h2>2. ログインのしかた</h2>
+  <div class="with-shot">
+    <div class="body">
+      <ol class="steps">
+        <li><b>メールアドレス</b>と<b>パスワード</b>を入力します。</li>
+        <li><span class="btn fill">ログイン</span> をタップします。</li>
+      </ol>
+      <p>2回目からは、この画面からログインします。</p>
+      <div class="warn">
+        <div class="ttl">ログインできないときは</div>
+        <ul class="dots">
+          <li>「メールアドレスまたはパスワードが正しくありません。」と出たら、入力を確かめてもう一度お試しください。</li>
+          <li>続けて5回まちがえると、安全のため<b>24時間</b>ログインできなくなります。落ち着いて、ゆっくり入力してください。</li>
+        </ul>
+      </div>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w01-login-sp.png" alt="ログインの画面"></div><figcaption>ログインの画面（スマホ）</figcaption></figure>
+  </div>
+
+  <div class="column">
+    <span class="ttl">☕ コラム　「サーバーを起動しています…」と出たときは</span>
+    <p>しばらく使っていなかったあとに開くと、画面にこのような表示が出ることがあります。</p>
+    <div class="sample-msg">サーバーを起動しています。1分ほどかかることがあります。少しお待ちください…</div>
+    <p>これは、アプリを動かしているコンピュータが「お休みから目覚めている」ところです。故障ではありません。<b>約1分</b>、そのままお待ちください。終わると、自動で先に進みます。何度も押したり、画面を閉じたりしなくて大丈夫です。</p>
+  </div>
+</section>
+
+<!-- ============================== 第2章 ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="chapter-no"><small>第</small><b>2</b><small>章</small></div><h1 class="chapter-title">毎日の記録をつける<br><span style="font-size:12pt;color:var(--muted);font-weight:500">スマホ版</span></h1></div>
+  <p class="lead">スマホでは、<b>1日が1画面</b>になっています。画面を上から下へ、順番に入力していきます。入力した内容は<b>自動で保存</b>されます（保存ボタンはありません）。</p>
+
+  <h2>1. 週と日の切り替え</h2>
+  <div class="with-shot">
+    <div class="body">
+      <p>画面の上に、ずっと表示されている部分があります。今、何月何日の記録を見ているかが、いつでもわかります。</p>
+      <ul class="pin-list">
+        <li><i>1</i><b>週のエリア</b>（上の水色の帯）：左右の <b>‹ ›</b> をタップするか、帯を<b>左右にスワイプ</b>すると、前の週・次の週に移ります。帯をタップすると、<b>カレンダー</b>が開いて、好きな週にジャンプできます。</li>
+        <li><i>2</i><b>日のエリア</b>：左右の <b>‹ ›</b> をタップするか、画面の真ん中を<b>左右にスワイプ</b>すると、前の日・次の日に切り替わります。今日の日には「今日」と表示されます。</li>
+      </ul>
+      <div class="note">
+        <div class="ttl">知っておくと安心</div>
+        <ul class="dots">
+          <li>今日をふくむ週より<b>先には進めません</b>。進もうとすると、画面がぷるっと揺れてお知らせします。</li>
+          <li>行動を入力している最中（フォームを開いている間）は、まちがえて日が変わらないよう、日の切り替えは止まります。</li>
+        </ul>
+      </div>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-1a-header.png" alt="スマホ版の記録画面（上の部分）">
+      <span class="pin" style="left:4%;top:44%">1</span><span class="pin" style="left:4%;top:77%">2</span></div><figcaption>画面の上の部分（スマホ）</figcaption></figure>
+  </div>
+
+  <h2>2. 気分と疲労感を入力する</h2>
+  <p>日付のすぐ下に、3つの入力があります。どれも、思い出せたときに、ざっくりで大丈夫です。</p>
+  <div class="with-shot">
+    <div class="body">
+      <ul class="pin-list">
+        <li><i>3</i><b>朝の気分（◯）</b>：数字がくるくる回る部分です。指で上下にすべらせて、近い数字で止めます（5〜100）。止めて<b>約1秒</b>すると、自動で保存されます。</li>
+        <li><i>4</i><b>1日の気分（％）</b>：5つの顔のうち、いまの気持ちに近い顔を<b>1回タップ</b>します。そのあとで、すぐ下の数字を回して、細かく調整することもできます。</li>
+        <li><i>5</i><b>疲労感（△）元気の残量</b>：バッテリーの形をしています。<b>指でなぞって</b>、いまの「元気の残り」を選びます。色と言葉が変わります。
+          <ul class="dots" style="margin-top:1mm">
+            <li>赤「限界…」　黄「ちょっと疲れた」　緑「まだ元気」</li>
+            <li>選び直したいときは、右上の「クリア」で空に戻せます。</li>
+          </ul>
+        </li>
+      </ul>
+      <p class="small">保存されると、画面の下に「保存しました」と出ます。</p>
+      <div class="note">
+        <div class="ttl">💡 数字の意味</div>
+        <p>疲労感は、<b>元気の残量</b>で選びます。印刷する用紙やグラフでは、反対の「疲れの強さ」の数字（残量が20%なら、疲れ80）に自動で直されます。むずかしく考えず、感じたままに選んでください。</p>
+      </div>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-1b-mood.png" alt="気分と疲労感の入力">
+      <span class="pin" style="left:95%;top:10%">3</span><span class="pin" style="left:95%;top:43%">4</span><span class="pin" style="left:95%;top:92%">5</span></div><figcaption>気分と疲労感の入力</figcaption></figure>
+  </div>
+
+  <h2>3. 行動を記録する</h2>
+  <p>その日、何をしていたかを、時間のカードとして並べていきます。「睡眠」「食事」「散歩」など、ふだん使う行動は、ボタンを押すだけで入力できます。</p>
+  <div class="with-shot">
+    <div class="body">
+      <ol class="steps">
+        <li>空いている時間の <b>＋</b> ボタン、または一番下の <span class="btn">＋ 行動を追加</span> をタップします。すぐ下に、入力のフォームが開きます。</li>
+        <li><b>開始時刻</b>と<b>終了時刻</b>を、くるくる回して選びます（15分きざみ）。</li>
+        <li>「よく使う行動」から、近いものを<b>タップ</b>します（睡眠、食事、入浴、散歩…）。自由に文字を入力することもできます。</li>
+        <li>必要なら「強調する」にチェックを入れます（大事な予定が、印刷したときに赤い太字で目立ちます）。</li>
+        <li><span class="btn fill">追加</span> をタップして完了です。</li>
+      </ol>
+      <ul class="dots">
+        <li>入力した行動のカードを<b>タップ</b>すると、同じフォームで直したり、<span class="btn">削除</span>したりできます。</li>
+        <li>よく使う行動が多くなったら、<span class="key">整理</span> をタップすると、使わないものを消せます（過去の記録は変わりません）。</li>
+        <li>同じ時間に、<b>2つまで</b>重ねて入力できます（例：食事をしながらテレビ）。</li>
+      </ul>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-2-activity-form.png" alt="行動を入力するフォーム"></div><figcaption>行動を追加するフォーム</figcaption></figure>
+  </div>
+
+  <h3>他の日から行動をコピーする</h3>
+  <div class="with-shot">
+    <div class="body">
+      <p>「平日はだいたい同じ1日」というときは、<b>前に入力した日と同じ行動</b>を、まるごとコピーできます。</p>
+      <ol class="steps">
+        <li>行動の欄の <span class="btn">他の日からコピー</span> をタップします。</li>
+        <li>カレンダーが開きます。<b>点がついている日</b>（行動が入力されている日）から、コピーしたい日をタップします。</li>
+        <li>その日の行動が、いま開いている日に入ります。</li>
+      </ol>
+      <ul class="dots">
+        <li>いま開いている日に、すでに行動が入っているときは、「<b>置き換えてコピーしますか？</b>」と聞かれます。<span class="btn">置き換える</span> を押すと、元の行動はコピーした内容に入れかわります。やめるときは <span class="btn">やめる</span> を押してください。</li>
+        <li>コピーされるのは<b>行動だけ</b>です。気分・食事・日記は、コピーされません。</li>
+        <li>コピーしたあとも、カードをタップして、時間や内容を直せます。</li>
+        <li>確定した週では、このボタンは出ません。</li>
+      </ul>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-7-copy.png" alt="コピーする日を選ぶカレンダー"></div><figcaption>コピーする日を選ぶ（点のある日）</figcaption></figure>
+  </div>
+
+  <div class="warn">
+    <div class="ttl">⚠ 夜の睡眠は、「24:00」で区切って入力します</div>
+    <p>1回の入力は、<b>24:00（夜の12時）でいったん区切り</b>ます。日をまたぐ入力はできません。夜の睡眠は、次のように2つに分けて入れます。</p>
+    <table>
+      <tr><th>日</th><th>入れる時間</th></tr>
+      <tr><td>前の日の夜</td><td>23:00 〜 24:00（寝た時刻から、24:00まで）</td></tr>
+      <tr><td>次の日の朝</td><td>0:00 〜 起きた時刻</td></tr>
+    </table>
+    <p>睡眠時間は、<b>起きた日</b>にまとめて数えられます。中途覚醒（夜中に目が覚めること）は分けず、「起きた時刻」を睡眠の終わりにしてください。</p>
+  </div>
+
+  <h2>4. 食事と日記</h2>
+  <div class="with-shot">
+    <div class="body">
+      <ul class="dots">
+        <li><b>食事</b>：朝食・昼食・夕食を、思い出せる範囲で書きます（「なし」でも大丈夫です）。<span class="btn">＋ 間食・飲酒を記録する</span> をタップすると、間食と飲酒の欄が開きます。使わない日は、開かなくてかまいません。</li>
+        <li><b>日記</b>：その日の出来事を、ひとことで書きます。</li>
+        <li>食事は5つ合わせて<b>70文字まで</b>、日記は<b>90文字まで</b>です。右上に「残り○文字」と出ます。</li>
+      </ul>
+      <div class="note">
+        <div class="ttl">💡 文字数が近づくと</div>
+        <p>枠の色が、緑 → 黄 → 赤へと、ゆっくり変わっていきます。上限を超えると、超えた文字が赤くなり、やさしいメッセージが出ます。<b>超えた分は保存されません</b>ので、少し短くしてください（診察用の紙に、きれいに収めるためです）。</p>
+      </div>
+      <ul class="dots">
+        <li>入力欄から指を離す（ほかの場所をタップする）と、<b>自動で保存</b>されます。</li>
+        <li>上限を超えたまま別の日へ移ろうとすると、「入力した内容はまだ保存されていません。移動しますか？」と確認が出ます。</li>
+      </ul>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-3-meal-diary.png" alt="食事と日記の入力"></div><figcaption>食事・日記・今週の目標</figcaption></figure>
+  </div>
+
+  <h2>5. メニュー（☰）</h2>
+  <div class="with-shot">
+    <div class="body">
+      <p>画面の右上の <span class="btn">☰ メニュー</span> をタップすると、次の4つが開きます。</p>
+      <ul class="dots">
+        <li><b>PDFプレビュー</b>：診察用の用紙を見る・印刷する（第5章）</li>
+        <li><b>診察メモ</b>：次の診察で先生に聞きたいことを書いておく（第5章）</li>
+        <li><b>設定</b>：週の始まる曜日を変える（第6章）</li>
+        <li><b>ログアウト</b>：アプリから出る（確認が出ます）</li>
+      </ul>
+      <p class="small">メニューのとなりの「Ver.」は、アプリの版の番号です。</p>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-5-menu.png" alt="メニューを開いたところ"></div><figcaption>メニューを開いたところ</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== 第3章 ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="chapter-no"><small>第</small><b>3</b><small>章</small></div><h1 class="chapter-title">毎日の記録をつける<br><span style="font-size:12pt;color:var(--muted);font-weight:500">パソコン版</span></h1></div>
+  <p class="lead">パソコンでは、リワークで使っている「生活記録表」と同じ形で、<b>1週間がひと目</b>でわかります。画面の幅が広いとき（パソコンなど）に、自動でこの画面になります。</p>
+
+  <h2>1. 画面の見かた</h2>
+  <figure class="shot pc">
+    <div class="frame"><img src="images/w03-week-pc.png" alt="パソコン版の記録画面">
+      <span class="pin" style="left:4%;top:13%">1</span><span class="pin" style="left:74.5%;top:8.5%">2</span><span class="pin" style="left:56%;top:50%">3</span></div>
+    <figcaption>パソコン版の記録画面</figcaption>
+  </figure>
+  <ul class="pin-list">
+    <li><i>1</i><b>24時間のグリッド</b>：1週間分（7日）が、日ごとに1行ずつ並んでいます。横が0時〜24時です。</li>
+    <li><i>2</i><b>日パネル</b>：右側の入力欄です。左の日付（「4日(水)」など）をクリックすると、その日の入力欄が開きます。</li>
+    <li><i>3</i><b>体調のグラフ</b>：右下にあり、入力に合わせて自動で更新されます。</li>
+  </ul>
+  <p>いちばん上の帯で、週の移動（‹ ›・カレンダー）、<span class="btn">PDFプレビュー</span>、<span class="btn">設定</span>、<span class="btn">ログアウト</span>を選べます。</p>
+
+  <h2>2. 行動を入力する（2つの方法）</h2>
+  <div class="card">
+    <h3 style="margin-top:0">方法A：グリッドをなぞって入力</h3>
+    <ol class="steps">
+      <li>入力したい日の行の、<b>空いている時間</b>を、マウスで<b>なぞる</b>（ドラッグする）と、その場に入力の小さな画面が開きます。</li>
+      <li>行動をえらび（ボタンを押すか、文字を入力）、<span class="btn fill">追加</span> を押します。</li>
+      <li>入れた行動のブロックを<b>クリック</b>すると、同じ画面で直したり、削除したりできます。</li>
+    </ol>
+    <h3>方法B：「行動を追加」ボタンから入力</h3>
+    <p>なぞるのが大変なときは、右の日パネルの <span class="btn">＋ 行動を追加</span> を押します。開始と終了の時刻を、一覧から選んで入力できます。</p>
+  </div>
+  <figure class="shot pc">
+    <div class="frame"><img src="images/w03-form-pc.png" alt="行動を入力する小さな画面"></div>
+    <figcaption>行動を入力する小さな画面（ブロックをクリックしたところ）</figcaption>
+  </figure>
+  <div class="note">
+    <div class="ttl">💡 時間が重なる行動のしくみ</div>
+    <p>食事をしながらテレビを見る、のように、<b>同じ時間に2つの行動</b>があるときは、2つまで入力できます。重なっている時間だけ、グリッドの行が<b>上下2段</b>に分かれ、それぞれの行動の<b>頭の1文字</b>だけが表示されます（全体の文字は、ブロックをクリックすると見られます）。重なっていない時間は、ふつうの表示です。</p>
+  </div>
+
+  <h2>3. 他の日から行動をコピーする</h2>
+  <p>右の日パネルの <span class="btn">＋ 行動を追加</span> の下にある <span class="btn">他の日からコピー</span> を押すと、カレンダーが開きます。<b>点がついている日</b>（行動が入力されている日）を選ぶと、その日の行動が、いま開いている日にコピーされます。</p>
+  <figure class="shot pc">
+    <div class="frame"><img src="images/w03-7-copy-pc.png" alt="コピーする日を選ぶカレンダー（パソコン）"></div>
+    <figcaption>コピーする日を選ぶ（点のある日だけ選べます）</figcaption>
+  </figure>
+  <ul class="dots">
+    <li>いま開いている日に行動がすでにあるときは、「置き換えてコピーしますか？」と聞かれます（<span class="btn">置き換える</span> ／ <span class="btn">やめる</span>）。</li>
+    <li>コピーされるのは<b>行動だけ</b>です。気分・食事・日記は、コピーされません。確定した週では、ボタンは出ません。</li>
+  </ul>
+
+  <h2>4. 気分・食事・日記を入力する</h2>
+  <p>右側の<b>日パネル</b>に、入力欄が並んでいます。</p>
+  <ul class="dots">
+    <li><b>朝の気分・疲労感・1日の気分</b>：それぞれ、一覧から選びます。疲労感は、スマホと同じ<b>「元気の残量」</b>で選び、色と言葉が付きます。</li>
+    <li><b>食事・日記</b>：スマホ版と同じです（食事は5つ合わせて70文字、日記は90文字）。パソコンでは、間食と飲酒の欄も最初から表示されます。</li>
+    <li>選んだとき、入力欄から離れたときに、<b>自動で保存</b>されます。下の帯に「保存しました」と出ます。</li>
+  </ul>
+
+  <h2>5. 右下のグラフの見かた</h2>
+  <ul class="dots">
+    <li><b>◯（黒・実線）</b>：朝の気分です。上にあるほど、気分が良い日です。</li>
+    <li><b>△（赤・破線）</b>：疲労感（疲れの強さ）です。<b>上にあるほど、疲れが強い日</b>です。</li>
+    <li>縦は10〜100、横は1週間（週の始まりの曜日から）です。入力のない日は、点を打たず、線も途切れます。</li>
+    <li>「1日の気分（％）」は、グラフではなく、表の右はしの列に数字で出ます。</li>
+  </ul>
+  <div class="note">
+    <div class="ttl">💡 △の位置は、「元気の残量」と逆です</div>
+    <p>入力のときは「元気の残量」（バッテリー）で選びましたが、グラフと印刷用紙では、反対の「疲れの強さ」で表されます。例：元気の残量が20%の日は、△が上のほう（80）に出ます。</p>
+  </div>
+</section>
+
+<!-- ============================== 第4章 ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="chapter-no"><small>第</small><b>4</b><small>章</small></div><h1 class="chapter-title">1週間のまとめと「週の確定」</h1></div>
+  <p class="lead">1週間の終わりには、今週をふり返って、目標と感想を書き、その週を「確定」します。確定すると、その週の記録が<b>完成</b>します。</p>
+
+  <h2>1. 今週の目標と所感（感想）を書く</h2>
+  <div class="with-shot">
+    <div class="body">
+      <ul class="dots">
+        <li><b>今週の目標</b>：<b>40文字以内</b>。（例：なるべく勉強に集中する）</li>
+        <li><b>今週の所感</b>：<b>250文字以内</b>。気がついたことを、書き出してみましょう。</li>
+      </ul>
+      <p>スマホでは、どの日の画面でも、<b>いちばん下</b>に出ます。パソコンでは、シートの中の枠に直接書けます。入力欄から離れると、自動で保存されます。</p>
+      <p class="small">目標・所感は、その週ぜんたいで1つです。どの日の画面でも、同じ内容が見えます。</p>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-4-weekly-confirm.png" alt="今週の目標・所感と確定ボタン"></div><figcaption>今週の目標・所感（スマホ）</figcaption></figure>
+  </div>
+
+  <h2>2. 「週の確定」のしかた</h2>
+  <ol class="steps">
+    <li>今週の所感を書きます（空のままだと押せません）。</li>
+    <li><span class="btn fill">所感を保存してこの週を完成させる</span> を押します。</li>
+    <li>確認の画面が出ます。<b>最終日の夜（24:00）までの行動を入力したか</b>を、もう一度ふり返ってください。よければ <span class="btn">完成させる</span> を押します。</li>
+    <li>確定が終わると、<b>ねぎらいのメッセージ</b>が画面に出ます。読んだら <span class="btn">ありがとう</span> を押して閉じます。</li>
+  </ol>
+  <div class="warn">
+    <div class="ttl">⚠ 押す前に、知っておいてください</div>
+    <ul class="dots">
+      <li>ボタンが押せるのは、<b>週の最終日以降</b>です。週の途中では押せません（ボタンの下に「○/○（最終日）から完成できます」と出ます）。</li>
+      <li><b>確定すると、その週の記録は、あとから変えられません</b>（行動・気分・食事・日記・目標・所感のすべて）。取り消しもできません。</li>
+      <li>確定のあとも、見ることと、印刷することは、いつでもできます。</li>
+      <li>最終日の夜の行動（〜24:00）は、確定のあとでは足せません。先に入力しておきましょう。</li>
+    </ul>
+  </div>
+
+  <h2>3. 確定したときの「ねぎらいのメッセージ」</h2>
+  <div class="with-shot">
+    <div class="body">
+      <p>週を確定すると、1週間のがんばりをねぎらう、短いメッセージが出ます。「今週は何日分の記録が残りました」「平均の睡眠は約○時間でした」のように、<b>事実をそのまま</b>お伝えする、やさしい言葉です。</p>
+      <ul class="dots">
+        <li>よい・わるいの評価や、「もっとがんばろう」という指示は、ありません。</li>
+        <li>メッセージは、記録の<b>数字</b>（日数・睡眠の平均など）だけから作られます。日記や食事の文章は、使われません。</li>
+        <li>メッセージは保存されません。閉じると消えます。</li>
+        <li>通信の調子などで作れないときは、いつもの定型のメッセージが出ます。確定は、そのまま完了しています。</li>
+      </ul>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-9-cheer.png" alt="週の確定のあとに出るメッセージ"></div><figcaption>確定のあとに出るメッセージ</figcaption></figure>
+  </div>
+
+  <h2>4. 確定した週の画面</h2>
+  <div class="with-shot">
+    <div class="body">
+      <p>確定した週には、日付のところに<b>「確定済み」</b>と表示されます。入力欄やボタンは、押せなくなります。</p>
+      <p>まちがえて入力しようとすると、画面の下に「この週は確定済みのため編集できません」と出ます。あわてなくて大丈夫です。</p>
+      <div class="note">
+        <div class="ttl">💡 確定していない週も印刷できます</div>
+        <p>診察の予定に合わせて、確定の前に印刷しても大丈夫です。記録のない日は空欄になります。</p>
+      </div>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-6-confirmed.png" alt="確定済みの週の画面"></div><figcaption>確定済みの週（スマホ）</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== 第5章 ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="chapter-no"><small>第</small><b>5</b><small>章</small></div><h1 class="chapter-title">診察の準備（用紙の印刷・PDF保存／診察メモ）</h1></div>
+  <p class="lead">お医者さんや施設に渡す、<b>A4横向き1枚</b>の用紙を作ります。コンビニでコピーを取る必要はありません。自宅のプリンタで印刷するか、PDFにして保存できます。</p>
+
+  <h2>1. PDFプレビューを開く</h2>
+  <ul class="dots">
+    <li><b>パソコン</b>：記録の画面の、いちばん上の帯にある <span class="btn">PDFプレビュー</span> を押します。</li>
+    <li><b>スマホ</b>：右上の <span class="btn">☰ メニュー</span> から、<b>PDFプレビュー（表示中の週）</b>を選びます。</li>
+  </ul>
+  <p>用紙と同じ形の記録表が、画面に出ます。<b>プレビュー（見るだけ）は、どなたでも自由に確認できます。</b>週を変えるときは、上の帯の <b>‹ ›</b> か、カレンダーを使います（今日をふくむ週まで）。</p>
+  <div class="two-shots">
+    <figure class="shot"><div class="frame"><img src="images/w05-sample-sp.png" alt="スマホのPDFプレビュー"></div><figcaption>スマホのプレビュー（用紙1枚が画面に収まっています）</figcaption></figure>
+    <div class="card" style="margin:0;align-self:start">
+      <h3 style="margin-top:0">📱 スマホで大きく見るには</h3>
+      <ul class="dots">
+        <li>2本の指を広げて、<b>拡大</b>できます（ピンチ）。</li>
+        <li>画面の右下の <span class="key">＋</span> <span class="key">−</span> ボタンでも、拡大・縮小できます。</li>
+        <li><span class="key">全体</span> を押すと、用紙1枚の全体表示に戻ります。</li>
+      </ul>
+      <p class="small">日記や食事の文字は、用紙に合わせて小さく表示されるので、拡大して確かめてください。</p>
+    </div>
+  </div>
+
+  <h2>2. 最初の1回だけ：「SAMPLE」の文字を消す（有効化）</h2>
+  <p>はじめのうちは、記録表の真ん中に、大きな<b>「SAMPLE」</b>の文字が薄く入っています。これは、「印刷用の有効化」がまだ済んでいない目印です。<b>見るだけなら、このままで大丈夫</b>です。印刷するときは、運営者から受け取った<b>招待コード</b>を入力して、有効化します。</p>
+  <figure class="shot pc">
+    <div class="frame"><img src="images/w05-sample-pc.png" alt="SAMPLEの文字が入った印刷プレビュー">
+      <span class="pin" style="left:36%;top:48%">1</span><span class="pin" style="left:86%;top:3.8%">2</span></div>
+    <figcaption>有効化の前のプレビュー（パソコン）</figcaption>
+  </figure>
+  <ul class="pin-list">
+    <li><i>1</i>真ん中の「SAMPLE」の文字（印刷しても、そのまま印刷されます）</li>
+    <li><i>2</i>右上の <span class="btn">🔒 印刷（PDFとして保存）</span> のボタン</li>
+  </ul>
+  <div class="with-shot wide">
+    <div class="body">
+      <ol class="steps">
+        <li>右上の <span class="btn fill">🔒 印刷（PDFとして保存）</span>（スマホでは <span class="btn fill">🔒 印刷</span>）を押します。</li>
+        <li>「<b>招待コードをお持ちの方</b>」の欄に、運営者から受け取った<b>招待コード</b>を入力します（大文字・小文字は、どちらでも大丈夫です）。</li>
+        <li><span class="btn fill">適用する</span> を押します。</li>
+        <li>「プレミアムアクセスを有効にしました。印刷できます。」と出て、<b>「SAMPLE」の文字が消えます</b>。</li>
+      </ol>
+      <p><b>この手順は、最初の1回だけ</b>です。一度有効にすれば、次からは、そのまま印刷できます。</p>
+      <div class="note">
+        <div class="ttl">💡 うまくいかないときは</div>
+        <ul class="dots">
+          <li>「コードが正しくありません。」と出たら、文字のまちがいがないか確かめて、もう一度入力してください。</li>
+          <li>招待コードをお持ちでない場合は、運営者にお問い合わせください。「決済準備中」のボタンは、まだ使えません。</li>
+          <li>有効化をしなくても、プレビューの確認と、毎日の記録は、ずっと無料で使えます。</li>
+        </ul>
+      </div>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w05-modal-sp.png" alt="招待コードを入力する画面（スマホ）"></div><figcaption>招待コードの入力（スマホ）</figcaption></figure>
+  </div>
+  <figure class="shot pc">
+    <div class="frame"><img src="images/w05-modal-pc.png" alt="招待コードを入力する画面（パソコン）"></div>
+    <figcaption>招待コードの入力（パソコン）</figcaption>
+  </figure>
+
+  <h2>3. 印刷する・PDFで保存する</h2>
+  <p>有効化が済んでいれば、<span class="btn fill">印刷（PDFとして保存）</span> を押すと、ブラウザの印刷の画面が開きます。</p>
+  <figure class="shot pc">
+    <div class="frame"><img src="images/w05-preview-pc.png" alt="有効化のあとの印刷プレビュー"></div>
+    <figcaption>有効化のあと：「SAMPLE」が消えて、印刷できる状態のプレビュー</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>印刷の画面の、<b>送信先（プリンタ）</b>を選びます。PDFで残したいときは<b>「PDFに保存」</b>、紙に印刷したいときは、お使いのプリンタを選びます。</li>
+    <li>次の設定を、確かめてください。
+      <table>
+        <tr><th style="width:36mm">項目</th><th>設定</th></tr>
+        <tr><td>用紙サイズ</td><td><b>A4</b></td></tr>
+        <tr><td>向き（レイアウト）</td><td><b>横</b>（横向き）</td></tr>
+        <tr><td>余白</td><td><b>なし</b> または <b>標準</b></td></tr>
+        <tr><td>背景のグラフィック</td><td><b>オン</b>（グラフや色が出ます）</td></tr>
+        <tr><td>ページ数</td><td><b>1ページ</b>（2ページ以上にはなりません）</td></tr>
+      </table>
+    </li>
+    <li><span class="btn fill">保存</span>（または <span class="btn fill">印刷</span>）を押します。</li>
+  </ol>
+  <figure class="shot pc">
+    <div class="frame"><img src="images/print-dialog.png" alt="ブラウザの印刷の画面"></div>
+    <figcaption>印刷の画面（Chrome）。送信先「PDFに保存」／余白「なし」／背景のグラフィック「オン」／1ページ。用紙サイズ（A4）と向き（横）は、RePaceが自動で指定するため、この画面には出ません</figcaption>
+  </figure>
+  <div class="column">
+    <span class="ttl">📌 スマホ（iPhone・Android）で保存するとき</span>
+    <p><b>iPhone（Safari）</b>：<span class="btn">印刷（PDFとして保存）</span> を押して印刷の画面を開き、<b>「PDFとして保存」</b>、または共有ボタンから <b>「ファイルに保存」</b> を選びます。<br>
+    <b>Android（Chrome）</b>：印刷の画面で、送信先を<b>「PDFに保存」</b>にして、保存ボタンを押します。</p>
+    <p>サーバーにPDFは残りません。保存したPDFは、お使いの端末の中にだけあります。</p>
+  </div>
+  <div class="note">
+    <div class="ttl">💡 1ページに、自動で収まります</div>
+    <p>日記や食事が長いときは、用紙に収まるよう、その部分の文字が自動で少し小さくなります。2ページ目ができることはありません。保存したファイル名には、週の始まりの日が入ります（例：RePace_2026-11-02_週）。</p>
+  </div>
+
+  <div style="break-inside:avoid">
+  <h2>4. 診察で聞きたいことを、メモしておく（診察メモ）</h2>
+  <div class="with-shot">
+    <div class="body">
+      <p>診察のとき、「あれを聞こうと思っていたのに、忘れてしまった」ということはありませんか？ <b>診察メモ</b>に書いておくと、待合室でスマホからさっと見返せます。</p>
+      <ol class="steps">
+        <li>スマホは、右上の <span class="btn">☰ メニュー</span> から <b>診察メモ</b> をタップします（パソコンは、上の帯の <span class="btn">診察メモ</span> ボタン）。</li>
+        <li>聞きたいこと、相談したいことを自由に書きます（500文字まで）。</li>
+        <li><span class="btn fill">保存する</span> をタップして完了です。</li>
+      </ol>
+      <ul class="dots">
+        <li>メモは、<b>あなただけのメモ</b>です。<b>印刷用紙（PDF）には載りません</b>。</li>
+        <li>日付や週とは関係なく、1つだけ書けます。確定した週でも、いつでも書きかえられます。</li>
+        <li>書きかけのまま閉じるときは、<span class="btn">保存しないで閉じる</span> を押すと、変更が消えます。大事な内容は、先に <span class="btn">保存する</span> を押してください。</li>
+      </ul>
+    </div>
+    <figure class="shot"><div class="frame"><img src="images/w06-8-memo.png" alt="診察メモの入力画面"></div><figcaption>診察メモ（スマホ）</figcaption></figure>
+  </div>
+  </div>
+</section>
+
+<!-- ============================== 第6章 ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="chapter-no"><small>第</small><b>6</b><small>章</small></div><h1 class="chapter-title">週の始まる曜日を変える<br><span style="font-size:12pt;color:var(--muted);font-weight:500">設定</span></h1></div>
+  <p class="lead">RePaceの週は、はじめは<b>月曜日</b>から始まります。リワークの用紙などに合わせて、週の始まりの曜日を変えたいときは、設定から変更できます。</p>
+  <h2>変更のしかた</h2>
+  <div class="with-shot left">
+    <figure class="shot"><div class="frame"><img src="images/w04-settings-sp.png" alt="設定の画面（スマホ）"></div><figcaption>設定の画面（スマホ）。11/28 を選んだところ</figcaption></figure>
+    <div>
+      <ol class="steps">
+        <li>スマホは <span class="btn">☰ メニュー</span> の <b>設定</b>、パソコンは上の帯の <span class="btn">設定</span> を押します。</li>
+        <li>画面の上に、<b>いまの設定</b>が出ます（例：「現在: 毎週月曜日が週の始まりです」）。変更が予定されているときは、黄色の枠で「11/21（土）から、毎週土曜日が週の始まりになります（予定）」と出ます。</li>
+        <li>カレンダーから、<b>「週の始まりにしたい日」</b>を選びます。選んだ日の曜日が、新しい週の始まりの曜日になります。</li>
+        <li>下の緑の枠【設定の確認】で、<b>選んだ日・新しい曜日・短くなる週</b>を確かめます（この時点では、まだ保存されていません）。</li>
+        <li><span class="btn fill">保存</span> を押すと、「保存しました」と出て、上の表示が新しくなります。</li>
+      </ol>
+      <p class="small">画面の上には、ログイン中のアカウント（名前とメールアドレス）が出ます。共用の端末で、どのアカウントか確かめるためのもので、ここでは変更できません。</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <div class="ttl">💡 知っておくと安心</div>
+    <ul class="dots">
+      <li>すでに記録のある週は、<b>これまでの曜日のまま</b>です。選んだ日より後の、新しい週から、新しい曜日が使われます。</li>
+      <li>選べるのは、まだ確定していない<b>いまの週の最初の日</b>、またはそれ以降の日だけです。それより前の日は、グレーで選べません（確定した週は変えられません）。</li>
+      <li>切りかえの直前の週は、<b>日数が7日より短く</b>なることがあります。たとえば月曜始まりから、11/28（土）を選ぶと、11/23〜11/27 は「5日間の短い週」になります。【設定の確認】に、その期間が出ます。</li>
+      <li>まだ記録が1つもないときは、選んだ曜日が、はじめから全部の週に使われます。</li>
+    </ul>
+  </div>
+
+  <h2>予定を取り消したいとき</h2>
+  <p>「予定」を取り消す専用のボタンはありません。<b>いまと同じ曜日の日</b>をカレンダーで選んで、<span class="btn fill">保存</span> を押すと、予定されていた変更が取り消されます（【設定の確認】に「予定されている変更は取り消されます」と出ます）。</p>
+
+  <div class="card"><b>Q. 日付を選んだまま「記録に戻る」を押しました。</b>
+    <p>「入力した内容はまだ保存されていません。移動しますか？」と確認が出ます。「やめる」で設定の画面に残り、「移動する」で、選んだ内容を捨てて戻ります。</p></div>
+  <div class="card"><b>Q. 赤い枠で、メッセージが出ました。</b>
+    <p>保存できなかったときの表示です。選んだ日付は、そのまま残っています。メッセージのとおりに日付を選び直すか、通信の状態を確かめて、もう一度お試しください。</p></div>
+
+  <figure class="shot pc">
+    <div class="frame"><img src="images/w04-settings-pc.png" alt="設定の画面（パソコン）"></div>
+    <figcaption>設定の画面（パソコン）。カレンダーの右に【設定の確認】が出ます</figcaption>
+  </figure>
+</section>
+
+<!-- ============================== おまけ ============================== -->
+<section class="chapter compact">
+  <div class="chapter-head"><div class="chapter-no"><small>おまけ</small><b>★</b></div><h1 class="chapter-title">困ったときは・入力の目安</h1></div>
+
+  <h2>入力の目安の早見表</h2>
+  <table>
+    <tr><th style="width:42mm">項目</th><th>入力の目安</th></tr>
+    <tr><td>ユーザー名</td><td>50文字まで</td></tr>
+    <tr><td>パスワード</td><td>8文字以上</td></tr>
+    <tr><td>朝の気分（◯）・1日の気分（％）</td><td>5〜100（5きざみ）</td></tr>
+    <tr><td>疲労感（△）</td><td>「元気の残量」0〜95％（5きざみ）で選ぶ</td></tr>
+    <tr><td>行動の時間</td><td>15分きざみ。夜の睡眠は24:00で区切る。同じ時間に2つまで</td></tr>
+    <tr><td>食事（5つ合わせて）</td><td>70文字まで</td></tr>
+    <tr><td>日記</td><td>90文字まで</td></tr>
+    <tr><td>今週の目標</td><td>40文字まで</td></tr>
+    <tr><td>今週の所感</td><td>250文字まで</td></tr>
+  </table>
+
+  <h2>こまったときは</h2>
+  <div class="card"><b>Q. 「保存できませんでした」と出ました。</b>
+    <p>入力した内容は、画面に残っています。通信（Wi-Fi など）の状態を確かめて、もう一度お試しください。「サーバーを起動しています…」の表示のときは、1分ほど待ちます（第1章のコラム）。</p></div>
+  <div class="card"><b>Q. 先の日付や、先の週に進めません。</b>
+    <p>記録できるのは、今日をふくむ週の最終日までです。まだ来ていない週には、進めない仕組みです。</p></div>
+  <div class="card"><b>Q. 確定した週の記録を、直したいです。</b>
+    <p>確定した週は、あとから変えられません（取り消しもできません）。確定の前に、記録をもう一度ふり返ってから押してください。</p></div>
+  <div class="card"><b>Q. 印刷すると、用紙の一部が切れる、または2ページになります。</b>
+    <p>印刷の画面で、<b>用紙サイズ：A4／向き：横／背景のグラフィック：オン</b> になっているか、確かめてください。倍率（拡大・縮小）は「100%」または「標準」にします。</p></div>
+  <div class="card"><b>Q. 「SAMPLE」の文字が消えません。</b>
+    <p>印刷用の有効化がまだ済んでいません。第5章の手順で、招待コードを入力してください。</p></div>
+
+</section>
+
+</body>
+</html>

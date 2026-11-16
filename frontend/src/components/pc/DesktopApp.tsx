@@ -20,6 +20,7 @@ import { useWeekNav } from "@/components/common/useWeekNav";
 import { PX_PER_MM, SHEET_H_PX, SHEET_W_PX, useFitScale } from "@/components/common/useFitScale";
 import { VersionLabel } from "@/components/common/VersionLabel";
 import { CalendarModal } from "@/components/common/CalendarModal";
+import { ManualLink } from "@/components/common/ManualLink";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { EncouragementDialog } from "@/components/common/EncouragementDialog";
@@ -69,6 +70,7 @@ export function DesktopApp({ date, setDate }: Props) {
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => guard(() => router.push(`/preview?date=${week.start_date}`))} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">PDFプレビュー</button>
           <button type="button" onClick={() => setMemoOpen(true)} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">診察メモ</button>
+          <ManualLink className="inline-flex min-h-9 items-center rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50"><span aria-hidden="true">📖&nbsp;</span>使い方ガイド</ManualLink>
           <button type="button" onClick={() => guard(() => router.push("/settings"))} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">設定</button>
           <button type="button" onClick={() => setLogoutAsk(true)} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">ログアウト</button>
           <VersionLabel className="ml-1" />
