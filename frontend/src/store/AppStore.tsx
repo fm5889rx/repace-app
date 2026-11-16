@@ -21,7 +21,8 @@ import {
   type ScenarioName,
 } from "@/mocks/rePaceMockData";
 import { ApiError, apiFetch } from "@/lib/api";
-import { weekStartOf } from "@/lib/date";
+import { weekdayOf, weekStartOf } from "@/lib/date";
+import type { WeekStartSettings } from "@/lib/weekStart";
 import { sleepHoursOf, sortSegments } from "@/lib/time";
 
 const STORAGE_KEY = "repace-mock-session";
@@ -88,6 +89,10 @@ interface AppStore {
   deletePreset: (name: string) => void;
   /** アクティベーション（A-05 に当たる）。コードが一致すれば true */
   activate: (code: string) => boolean;
+  /** 週開始曜日の設定の取得（S-02）。失敗は ApiError */
+  fetchWeekStartSettings: () => Promise<WeekStartSettings>;
+  /** 週開始曜日の保存（S-01）。選んだ日付を送る。成功すると利用者情報（A-04）も更新する。失敗は ApiError */
+  saveWeekStart: (date: string) => Promise<void>;
   /** 開発ツール */
   setPremium: (v: boolean) => void;
   setScenario: (s: ScenarioName) => void;
@@ -377,6 +382,36 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, []);
 
+  // モック認証のときの、予定されている週開始曜日の変更（本物の API では S-02 の scheduled）
+  const [mockScheduled, setMockScheduled] = useState<WeekStartSettings["scheduled"]>(null);
+
+  const fetchWeekStartSettings = useCallback(async (): Promise<WeekStartSettings> => {
+    if (!USE_REAL_AUTH) {
+      return { week_start_day: weekStartDay, scheduled: mockScheduled, selectable_from: weekStartOf(today, weekStartDay) };
+    }
+    const r = await apiFetch<{ data: WeekStartSettings }>("/api/v1/user/settings");
+    return r.data;
+  }, [weekStartDay, mockScheduled, today]);
+
+  const saveWeekStart = useCallback(
+    async (date: string): Promise<void> => {
+      if (!USE_REAL_AUTH) {
+        // モック: 現在と同じ曜日なら予定の取り消し、違えば予約（今日以前なら、すぐ切り替える）
+        await new Promise((r) => setTimeout(r, 300));
+        const day = weekdayOf(date);
+        if (day === weekStartDay) setMockScheduled(null);
+        else if (date <= today) { setUser((u) => (u ? { ...u, week_start_day: day } : u)); setMockScheduled(null); }
+        else setMockScheduled({ effective_from: date, week_start_day: day });
+        return;
+      }
+      await apiFetch("/api/v1/user/settings", { method: "PATCH", body: { week_start_date: date } });
+      // 画面の利用者情報（今日に有効な開始曜日・P）を最新にする
+      const r = await apiFetch<UserResponse>("/api/v1/user");
+      setUser(r.data);
+    },
+    [weekStartDay, today],
+  );
+
   const setPremium = useCallback((v: boolean) => {
     setUser((u) => (u ? { ...u, has_premium_access: v } : u));
   }, []);
@@ -398,10 +433,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ready, user, loggedOut, today, scenario, presets, snack,
       login, register, logout, getWeek, saveSegments, saveSummary, saveNotes, notifyLocked, confirmWeek,
-      saveDoctorMemo, recordedDates, copyActivities, deletePreset, activate, setPremium, setScenario, setToday, resetMock, notify, dismissSnack,
+      saveDoctorMemo, recordedDates, copyActivities, deletePreset, activate, fetchWeekStartSettings, saveWeekStart, setPremium, setScenario, setToday, resetMock, notify, dismissSnack,
     }),
     [ready, user, loggedOut, today, scenario, presets, snack, login, register, logout, getWeek, saveSegments,
-      saveSummary, saveNotes, notifyLocked, confirmWeek, saveDoctorMemo, recordedDates, copyActivities, deletePreset, activate, setPremium, setScenario, setToday,
+      saveSummary, saveNotes, notifyLocked, confirmWeek, saveDoctorMemo, recordedDates, copyActivities, deletePreset, activate, fetchWeekStartSettings, saveWeekStart, setPremium, setScenario, setToday,
       resetMock, notify, dismissSnack],
   );
 
