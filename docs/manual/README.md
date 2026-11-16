@@ -7,6 +7,14 @@
 | `index.html` | A4縦向きの本体（HTML + CSS。印刷用の `@media print`・`@page` つき） |
 | `images/` | 画面のスクリーンショット（`docs/design/images/` の実画面を整理・切り出したもの） |
 
+## アプリへの組み込み
+
+このマニュアルは、アプリの静的ファイルとしても公開している（`/manual/index.html`。ログイン前でも開ける）。公開用のコピーは `frontend/public/manual/` にあり、W-01・W-02・W-03・W-06 から別タブで開く。**元は `docs/manual/` で、更新したら、次のコマンドで公開用のコピーに同期する**。
+
+```bash
+rsync -a --delete docs/manual/index.html docs/manual/images frontend/public/manual/
+```
+
 ## PDF にする方法
 
 1. ブラウザ（Chrome 推奨）で `index.html` を開く。
