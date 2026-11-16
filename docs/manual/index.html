@@ -7,8 +7,6 @@
 <!--
   利用者向けマニュアル（PDF出力用）。ブラウザで開いて「印刷」→「PDFとして保存」（A4・縦・余白あり）で、PDFにできます。
   - 画像は images/ に置いています。同じファイル名で差し替えるだけで、画像を入れ替えられます。
-  - 「【画像差し替え枠】」と書いた枠（W-04 設定画面・印刷ダイアログ）は、画像を撮影したら、
-    枠の <div class="placeholder"> を <img src="images/○○.png" alt="…"> に置き換えてください（コメントに手順あり）。
   - 色は RePace 本体と同じ: 背景 #F9F8F4、アクセント #1E6F64。
 -->
 <style>
@@ -628,16 +626,10 @@
     </li>
     <li><span class="btn fill">保存</span>（または <span class="btn fill">印刷</span>）を押します。</li>
   </ol>
-  <div class="placeholder">
-    <!--
-      【画像差し替え枠：印刷ダイアログ】
-      ブラウザ（Chrome など）の印刷の画面を撮影して、images/print-dialog.png に保存し、
-      この <div class="placeholder">…</div> を次の1行に置き換えてください。
-      <figure class="shot pc"><div class="frame"><img src="images/print-dialog.png" alt="ブラウザの印刷の画面"></div><figcaption>印刷の画面（A4・横向き・背景のグラフィック：オン）</figcaption></figure>
-    -->
-    <b>【画像差し替え枠：印刷ダイアログ】</b>
-    <span>ブラウザの印刷の画面の画像が入ります（用紙：A4／向き：横／背景のグラフィック：オン の設定が見える画像）</span>
-  </div>
+  <figure class="shot pc">
+    <div class="frame"><img src="images/print-dialog.png" alt="ブラウザの印刷の画面"></div>
+    <figcaption>印刷の画面（Chrome）。送信先「PDFに保存」／余白「なし」／背景のグラフィック「オン」／1ページ。用紙サイズ（A4）と向き（横）は、RePaceが自動で指定するため、この画面には出ません</figcaption>
+  </figure>
   <div class="column">
     <span class="ttl">📌 スマホ（iPhone・Android）で保存するとき</span>
     <p><b>iPhone（Safari）</b>：<span class="btn">印刷（PDFとして保存）</span> を押して印刷の画面を開き、<b>「PDFとして保存」</b>、または共有ボタンから <b>「ファイルに保存」</b> を選びます。<br>
@@ -674,34 +666,43 @@
 <section class="chapter">
   <div class="chapter-head"><div class="chapter-no"><small>第</small><b>6</b><small>章</small></div><h1 class="chapter-title">週の始まる曜日を変える<br><span style="font-size:12pt;color:var(--muted);font-weight:500">設定</span></h1></div>
   <p class="lead">RePaceの週は、はじめは<b>月曜日</b>から始まります。リワークの用紙などに合わせて、週の始まりの曜日を変えたいときは、設定から変更できます。</p>
-  <div class="column">
-    <span class="ttl">🛠 この章について</span>
-    <p>設定の画面は、ただいま準備中です。次の更新で使えるようになったら、画面の画像を差し替えて、このガイドを完成させます。それまでは、変更のしかたの<b>説明</b>だけを載せています。</p>
+  <h2>変更のしかた</h2>
+  <div class="with-shot left">
+    <figure class="shot"><div class="frame"><img src="images/w04-settings-sp.png" alt="設定の画面（スマホ）"></div><figcaption>設定の画面（スマホ）。11/28 を選んだところ</figcaption></figure>
+    <div>
+      <ol class="steps">
+        <li>スマホは <span class="btn">☰ メニュー</span> の <b>設定</b>、パソコンは上の帯の <span class="btn">設定</span> を押します。</li>
+        <li>画面の上に、<b>いまの設定</b>が出ます（例：「現在: 毎週月曜日が週の始まりです」）。変更が予定されているときは、黄色の枠で「11/21（土）から、毎週土曜日が週の始まりになります（予定）」と出ます。</li>
+        <li>カレンダーから、<b>「週の始まりにしたい日」</b>を選びます。選んだ日の曜日が、新しい週の始まりの曜日になります。</li>
+        <li>下の緑の枠【設定の確認】で、<b>選んだ日・新しい曜日・短くなる週</b>を確かめます（この時点では、まだ保存されていません）。</li>
+        <li><span class="btn fill">保存</span> を押すと、「保存しました」と出て、上の表示が新しくなります。</li>
+      </ol>
+      <p class="small">画面の上には、ログイン中のアカウント（名前とメールアドレス）が出ます。共用の端末で、どのアカウントか確かめるためのもので、ここでは変更できません。</p>
+    </div>
   </div>
 
-  <h2>変更のしかた（予定）</h2>
-  <ol class="steps">
-    <li>スマホは <span class="btn">☰ メニュー</span> の <b>設定</b>、パソコンは上の帯の <span class="btn">設定</span> を押します。</li>
-    <li>カレンダーから、<b>「週の始まりにしたい日」</b>を選びます。選んだ日の曜日が、新しい週の始まりの曜日になります。</li>
-    <li>画面で内容を確かめて、<span class="btn fill">保存</span> を押します。</li>
-  </ol>
   <div class="note">
     <div class="ttl">💡 知っておくと安心</div>
     <ul class="dots">
       <li>すでに記録のある週は、<b>これまでの曜日のまま</b>です。選んだ日より後の、新しい週から、新しい曜日が使われます。</li>
-      <li>選べるのは、まだ確定していない<b>いまの週の最初の日</b>、またはそれ以降の日だけです（確定した週の日は選べません）。</li>
+      <li>選べるのは、まだ確定していない<b>いまの週の最初の日</b>、またはそれ以降の日だけです。それより前の日は、グレーで選べません（確定した週は変えられません）。</li>
+      <li>切りかえの直前の週は、<b>日数が7日より短く</b>なることがあります。たとえば月曜始まりから、11/28（土）を選ぶと、11/23〜11/27 は「5日間の短い週」になります。【設定の確認】に、その期間が出ます。</li>
+      <li>まだ記録が1つもないときは、選んだ曜日が、はじめから全部の週に使われます。</li>
     </ul>
   </div>
-  <div class="placeholder">
-    <!--
-      【画像差し替え枠：W-04 設定画面】
-      W-04（設定画面）の本実装のあとで、スマホ版を撮影して images/w04-settings-sp.png に保存し、
-      この <div class="placeholder">…</div> を次の1行に置き換えてください。
-      <figure class="shot" style="width:57mm;margin:0 auto"><div class="frame"><img src="images/w04-settings-sp.png" alt="設定の画面"></div><figcaption>設定の画面（スマホ）</figcaption></figure>
-    -->
-    <b>【画像差し替え枠：W-04 設定画面】</b>
-    <span>設定画面（週の始まりの日をカレンダーで選ぶ画面）の画像が入ります。</span>
-  </div>
+
+  <h2>予定を取り消したいとき</h2>
+  <p>「予定」を取り消す専用のボタンはありません。<b>いまと同じ曜日の日</b>をカレンダーで選んで、<span class="btn fill">保存</span> を押すと、予定されていた変更が取り消されます（【設定の確認】に「予定されている変更は取り消されます」と出ます）。</p>
+
+  <div class="card"><b>Q. 日付を選んだまま「記録に戻る」を押しました。</b>
+    <p>「入力した内容はまだ保存されていません。移動しますか？」と確認が出ます。「やめる」で設定の画面に残り、「移動する」で、選んだ内容を捨てて戻ります。</p></div>
+  <div class="card"><b>Q. 赤い枠で、メッセージが出ました。</b>
+    <p>保存できなかったときの表示です。選んだ日付は、そのまま残っています。メッセージのとおりに日付を選び直すか、通信の状態を確かめて、もう一度お試しください。</p></div>
+
+  <figure class="shot pc">
+    <div class="frame"><img src="images/w04-settings-pc.png" alt="設定の画面（パソコン）"></div>
+    <figcaption>設定の画面（パソコン）。カレンダーの右に【設定の確認】が出ます</figcaption>
+  </figure>
 </section>
 
 <!-- ============================== おまけ ============================== -->
