@@ -7,7 +7,7 @@
  * - min より前・max より後・enabledDates にない日は無効表示（グレー）で、選べない。
  * - 月の移動は min / max の月まで。キーボードは、矢印で前後の日・上下で前後の週へ移り、Enter・Space で選ぶ。
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addDays, dayOfMonth, monthMatrix, parseDate } from "@/lib/date";
 
 interface Props {
@@ -21,15 +21,24 @@ interface Props {
   /** 最初に表示する月の日付（未指定なら selected、なければ min、なければ今月） */
   initialMonth?: string;
   onSelect: (date: string) => void;
+  /** 表示する月が変わったとき（最初の表示も含む）に、"YYYY-MM" で知らせる（月ごとに記録のある日を取得するため） */
+  onMonthChange?: (month: string) => void;
 }
 
 const HEAD = ["日", "月", "火", "水", "木", "金", "土"];
 
-export function CalendarGrid({ selected, min, max, enabledDates, initialMonth, onSelect }: Props) {
+export function CalendarGrid({ selected, min, max, enabledDates, initialMonth, onSelect, onMonthChange }: Props) {
   const base = parseDate(selected ?? initialMonth ?? min ?? max ?? "2026-01-01");
   const [ym, setYm] = useState({ y: base.getUTCFullYear(), m: base.getUTCMonth() + 1 });
   const gridRef = useRef<HTMLDivElement>(null);
   const rows = monthMatrix(ym.y, ym.m);
+  const monthCb = useRef(onMonthChange);
+  useEffect(() => {
+    monthCb.current = onMonthChange;
+  });
+  useEffect(() => {
+    monthCb.current?.(`${ym.y}-${String(ym.m).padStart(2, "0")}`);
+  }, [ym]);
 
   const move = (n: number) => {
     const d = new Date(Date.UTC(ym.y, ym.m - 1 + n, 1, 12));

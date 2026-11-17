@@ -24,6 +24,9 @@ export class ApiError extends Error {
   }
 }
 
+/** 応答が長く返らなかったとき（Render のコールドスタートを超える待ち）の文言。 */
+export const TIMEOUT_ERROR_MESSAGE = "サーバーから応答がありませんでした。しばらくしてから、もう一度お試しください。";
+
 /** 通信できなかったときの文言（設計書 3.4）。 */
 export const NETWORK_ERROR_MESSAGE = "通信できませんでした。ネットワークを確認してください。";
 
@@ -46,13 +49,15 @@ async function ensureCsrf(force = false): Promise<void> {
 interface Options {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  /** 待つ最長のミリ秒（既定 60 秒。Render のコールドスタート対策。超えたら status 0 の ApiError） */
+  timeoutMs?: number;
 }
 
 /**
  * API を呼ぶ。2xx は本文（JSON。204 は null）を返し、それ以外は ApiError を投げる。
  * path は `/api/v1/...` の形で渡す。
  */
-export async function apiFetch<T>(path: string, { method = "GET", body }: Options = {}): Promise<T> {
+export async function apiFetch<T>(path: string, { method = "GET", body, timeoutMs = 60_000 }: Options = {}): Promise<T> {
   const changes = method !== "GET";
   if (changes) await ensureCsrf();
 
@@ -61,15 +66,20 @@ export async function apiFetch<T>(path: string, { method = "GET", body }: Option
     if (body !== undefined) headers["Content-Type"] = "application/json";
     const token = xsrfToken();
     if (changes && token) headers["X-XSRF-TOKEN"] = token;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
     try {
       return await fetch(path, {
         method,
         headers,
         credentials: "same-origin",
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal: ctl.signal,
       });
     } catch {
-      throw new ApiError(0, NETWORK_ERROR_MESSAGE);
+      throw new ApiError(0, ctl.signal.aborted ? TIMEOUT_ERROR_MESSAGE : NETWORK_ERROR_MESSAGE);
+    } finally {
+      clearTimeout(timer);
     }
   };
 

@@ -7,7 +7,6 @@
  * - メッセージは、フォームの上のメッセージ欄に1件だけ出す（認証失敗・24時間ロック・セッション切れ・ログアウト後）。
  * - 成功したらメイン画面へ遷移する（常にメイン画面。戻り先は持たない）。
  * エラー: 422 は認証失敗の共通文言、429 は24時間ロック、403 はログイン済み（メイン画面へ）、通信失敗は設計書 3.4 の文言。
- * （NEXT_PUBLIC_USE_REAL_AUTH=false のモックでは、fail@example.com が 422、locked@example.com が 429。）
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";

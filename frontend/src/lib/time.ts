@@ -35,7 +35,7 @@ export function sortSegments(segs: Segment[]): Segment[] {
   );
 }
 
-/** 睡眠の合計時間（時間。小数1位）。モックでは同じ日の睡眠区間だけを足す。 */
+/** 睡眠の合計時間（時間。小数1位）。画面に先に反映するための、同じ日の睡眠区間だけの足し算（サーバーの値が届いたら置き換える）。 */
 export function sleepHoursOf(segs: Segment[]): number {
   const min = segs.filter((s) => s.is_sleep).reduce((a, s) => a + toMin(s.end) - toMin(s.start), 0);
   return Math.round((min / 60) * 10) / 10;

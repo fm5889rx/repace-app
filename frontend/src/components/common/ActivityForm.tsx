@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Segment } from "@/types/api";
-import type { Preset } from "@/mocks/rePaceMockData";
+import type { ActivityPreset } from "@/types/api";
 import { useAppStore } from "@/store/AppStore";
 import { DrumRoll } from "@/components/common/DrumRoll";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -36,10 +36,10 @@ interface Props {
 }
 
 /** 睡眠を先頭に固定し、残りは利用回数の多い順（同数は元の順）。 */
-export function sortPresets(presets: Preset[]): Preset[] {
+export function sortPresets(presets: ActivityPreset[]): ActivityPreset[] {
   return [...presets]
     .map((p, i) => ({ p, i }))
-    .sort((a, b) => Number(b.p.is_sleep) - Number(a.p.is_sleep) || b.p.usage_count - a.p.usage_count || a.i - b.i)
+    .sort((a, b) => Number(b.p.is_sleep) - Number(a.p.is_sleep) || b.p.use_count - a.p.use_count || a.i - b.i)
     .map((x) => x.p);
 }
 
@@ -53,7 +53,7 @@ export function ActivityForm({ mode, initial, daySegments, editIndex, variant, p
   const [error, setError] = useState<string | null>(null);
   const [organize, setOrganize] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [removing, setRemoving] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
 
   const sorted = useMemo(() => sortPresets(presets), [presets]);
   const shortcuts = sorted.slice(0, shortcutCount);
@@ -79,8 +79,8 @@ export function ActivityForm({ mode, initial, daySegments, editIndex, variant, p
     setError(null);
   };
 
-  const pick = (p: Preset) => {
-    setContent(p.name);
+  const pick = (p: ActivityPreset) => {
+    setContent(p.label);
     setIsSleep(p.is_sleep);
     setError(null);
   };
@@ -152,16 +152,16 @@ export function ActivityForm({ mode, initial, daySegments, editIndex, variant, p
         </div>
         <div className="flex flex-wrap gap-1.5">
           {shortcuts.map((p) => (
-            <span key={p.name} className="inline-flex items-center">
+            <span key={p.id} className="inline-flex items-center">
               <button
                 type="button"
                 onClick={() => (organize ? undefined : pick(p))}
-                className={`min-h-9 rounded-full border px-3 text-sm ${content === p.name ? "border-teal-deep bg-teal-deep font-bold text-white" : "border-gray-400 bg-surface"}`}
+                className={`min-h-9 rounded-full border px-3 text-sm ${content === p.label ? "border-teal-deep bg-teal-deep font-bold text-white" : "border-gray-400 bg-surface"}`}
               >
-                {p.name}
+                {p.label}
               </button>
               {organize && !p.is_sleep && (
-                <button type="button" aria-label={`${p.name}を選択肢から削除`} onClick={() => setRemoving(p.name)} className="-ml-2 h-6 w-6 rounded-full bg-red-600 text-xs font-bold text-white">×</button>
+                <button type="button" aria-label={`${p.label}を選択肢から削除`} onClick={() => setRemoving({ id: p.id, label: p.label })} className="-ml-2 h-6 w-6 rounded-full bg-red-600 text-xs font-bold text-white">×</button>
               )}
             </span>
           ))}
@@ -172,10 +172,10 @@ export function ActivityForm({ mode, initial, daySegments, editIndex, variant, p
         {moreOpen && (
           <ul className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-line bg-surface">
             {more.map((p) => (
-              <li key={p.name} className="flex items-center justify-between border-b border-line-soft px-3 last:border-0">
-                <button type="button" onClick={() => { pick(p); setMoreOpen(false); }} className="min-h-10 flex-1 text-left text-sm">{p.name}</button>
+              <li key={p.id} className="flex items-center justify-between border-b border-line-soft px-3 last:border-0">
+                <button type="button" onClick={() => { pick(p); setMoreOpen(false); }} className="min-h-10 flex-1 text-left text-sm">{p.label}</button>
                 {!p.is_sleep && (
-                  <button type="button" onClick={() => setRemoving(p.name)} className="min-h-9 px-2 text-xs text-red-700 underline">削除</button>
+                  <button type="button" onClick={() => setRemoving({ id: p.id, label: p.label })} className="min-h-9 px-2 text-xs text-red-700 underline">削除</button>
                 )}
               </li>
             ))}
@@ -202,11 +202,11 @@ export function ActivityForm({ mode, initial, daySegments, editIndex, variant, p
 
       <ConfirmDialog
         open={removing !== null}
-        title={`『${removing}』を選択肢から削除しますか？`}
+        title={`『${removing?.label}』を選択肢から削除しますか？`}
         message="これまでの記録は変わりません。"
         confirmLabel="削除する"
         danger
-        onConfirm={() => { if (removing) { deletePreset(removing); notify("選択肢を削除しました"); } setRemoving(null); }}
+        onConfirm={() => { if (removing) { deletePreset(removing.id); notify("選択肢を削除しました"); } setRemoving(null); }}
         onCancel={() => setRemoving(null)}
       />
     </div>

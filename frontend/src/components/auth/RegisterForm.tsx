@@ -8,7 +8,6 @@
  * - パスワードの条件（8文字以上）は最初から常時表示する。2つのパスワード欄は別々に表示切替できる。
  * - ユーザー名は50文字以内（コードポイントで数える）。
  * 本物の API（A-01）につながっている。422 は項目ごとのエラーを各欄の下に出し、パスワード2欄を空にする。
- * （NEXT_PUBLIC_USE_REAL_AUTH=false のモックでは、dup@example.com が「すでに登録されています」。）
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";

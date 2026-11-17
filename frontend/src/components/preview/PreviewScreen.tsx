@@ -24,6 +24,7 @@ import { PX_PER_MM, SHEET_H_PX, SHEET_W_PX, useFitScale } from "@/components/com
 import { CalendarModal } from "@/components/common/CalendarModal";
 import { VersionLabel } from "@/components/common/VersionLabel";
 import { Checking } from "@/components/auth/AuthParts";
+import { useWeekLoad, weekLoadScreen } from "@/components/common/WeekGate";
 import { Sheet } from "@/components/sheet/Sheet";
 import { ActivationModal } from "./ActivationModal";
 import { Snackbar } from "@/components/common/Snackbar";
@@ -64,7 +65,9 @@ export function PreviewScreen() {
   const [zoom, setZoom] = useState(1);
   const q = params.get("date");
   const date = picked ?? (q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : today);
-  const nav = useWeekNav(date > addDays(today, 7) ? today : date);
+  const target = date > addDays(today, 7) ? today : date;
+  const nav = useWeekNav(target);
+  const load = useWeekLoad(target, true); // 印刷前に、いつも最新の記録を取り直す（R-01）
   const { week } = nav;
   const premium = user?.has_premium_access ?? false;
   const [fitRef, fitScale] = useFitScale(true, 0.2, 1.6, 36); // 36px: 下の注意書きの分
@@ -72,6 +75,7 @@ export function PreviewScreen() {
   const sig = useMemo(() => signature(week), [week]);
 
   if (!allowed) return <Checking />;
+  if (load.state !== "ready") return weekLoadScreen(load);
 
   const goWeek = (d: string) => setPicked(d);
   const canNext = nav.canNextWeek;

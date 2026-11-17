@@ -20,14 +20,16 @@ interface Props {
   enabledDates?: Set<string>;
   title?: string;
   note?: string;
+  /** 表示する月が変わったとき（"YYYY-MM"） */
+  onMonthChange?: (month: string) => void;
 }
 
-export function CalendarModal({ open, selected, max, onSelect, onClose, enabledDates, title = "週を選ぶカレンダー", note = "今日を含む週までの日付を選べます。" }: Props) {
+export function CalendarModal({ open, selected, max, onSelect, onClose, enabledDates, onMonthChange, title = "週を選ぶカレンダー", note = "今日を含む週までの日付を選べます。" }: Props) {
   if (!open) return null;
   return (
     <div className="rp-no-print fixed inset-0 z-[70] flex items-center justify-center bg-black/40 px-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-xs rounded-2xl bg-surface p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <CalendarGrid selected={selected} max={max} enabledDates={enabledDates} onSelect={onSelect} />
+        <CalendarGrid selected={selected} max={max} enabledDates={enabledDates} onSelect={onSelect} onMonthChange={onMonthChange} />
         <p className="mt-2 text-xs text-muted">{note}</p>
         <button type="button" onClick={onClose} className="mt-3 min-h-11 w-full rounded-xl border border-line text-sm hover:bg-brand-50">閉じる</button>
       </div>

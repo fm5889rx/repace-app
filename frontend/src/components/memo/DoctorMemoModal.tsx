@@ -39,11 +39,16 @@ function Inner({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const save = () => {
-    if (over) return;
-    saveDoctorMemo(text);
-    notify("診察メモを保存しました");
-    onClose();
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (over || busy) return;
+    setBusy(true);
+    const ok = await saveDoctorMemo(text); // A-06。失敗はストアがスナックバーで知らせる
+    setBusy(false);
+    if (ok) {
+      notify("診察メモを保存しました");
+      onClose();
+    }
   };
 
   return (
@@ -74,10 +79,10 @@ function Inner({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={save}
-            disabled={over}
+            disabled={over || busy}
             className="min-h-11 rounded-xl border border-brand-600 bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700 disabled:border-gray-300 disabled:bg-gray-300 disabled:text-gray-500"
           >
-            保存する
+            {busy ? "保存しています…" : "保存する"}
           </button>
           <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-line bg-surface px-4 text-sm text-ink hover:bg-brand-50">
             {changed ? "保存しないで閉じる" : "閉じる"}

@@ -13,6 +13,7 @@ import { useRequireAuth } from "@/components/common/useAuthGuard";
 import { Checking } from "@/components/auth/AuthParts";
 import { MobileApp } from "@/components/mobile/MobileApp";
 import { DesktopApp } from "@/components/pc/DesktopApp";
+import { WeekGate } from "@/components/common/WeekGate";
 import { addDays, weekStartOf } from "@/lib/date";
 
 /** 画面幅が md 以上か（サーバー側では判定できないので、判定できるまで null）。 */
@@ -44,5 +45,9 @@ export function MainScreen() {
 
   if (!allowed || isDesktop === null || date === null) return <Checking />;
   const setDate = (d: string) => setDateState(d > max ? today : d);
-  return isDesktop ? <DesktopApp date={date} setDate={setDate} /> : <MobileApp date={date} setDate={setDate} />;
+  return (
+    <WeekGate date={date}>
+      {isDesktop ? <DesktopApp date={date} setDate={setDate} /> : <MobileApp date={date} setDate={setDate} />}
+    </WeekGate>
+  );
 }
