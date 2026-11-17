@@ -3,7 +3,9 @@
  * 24時間グリッド（W-03・W-05）の区間の描画計画。
  * 同じ時間帯に2つの行動が重なる部分だけを上下2段に分け、その部分の行動内容は先頭の全角1文字
  * （半角は2文字）だけにする。重なっていない部分は、行動内容を区間いっぱいに表示する。
- * 睡眠のように長い区間は、内容を1回だけ書く。
+ * 長い行動の途中に別の行動が重なると、長い行動は前後の「重なっていない部分」に分かれる。
+ * このとき、分かれた部分のすべてに内容を書く（1か所にしか書かないと、ほかの部分が空欄に見えて、
+ * 何の行動か分からなくなる）。
  */
 import type { Segment } from "@/types/api";
 import { toMin } from "@/lib/time";
@@ -62,16 +64,9 @@ export function planPieces(segments: Segment[]): Piece[] {
     }
   }
 
-  // 文字を決める: 重なりの部品は先頭1文字。重なっていない部品は、区間の中で最も長い1つにだけ全文を書く
-  const bySeg = new Map<number, Piece[]>();
-  raw.forEach((p) => bySeg.set(p.index, [...(bySeg.get(p.index) ?? []), p]));
-  bySeg.forEach((pieces) => {
-    const fulls = pieces.filter((p) => p.lane === "full");
-    const longest = fulls.sort((x, y) => y.endMin - y.startMin - (x.endMin - x.startMin))[0];
-    pieces.forEach((p) => {
-      if (p.lane === "full") p.text = p === longest ? p.segment.content : null;
-      else p.text = headChar(p.segment.content);
-    });
+  // 文字を決める: 重なりの部品は先頭1文字。重なっていない部品は、分かれたすべての部分に全文を書く
+  raw.forEach((p) => {
+    p.text = p.lane === "full" ? p.segment.content : headChar(p.segment.content);
   });
   return raw;
 }
