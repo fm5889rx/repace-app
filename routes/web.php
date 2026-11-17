@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// クロージャを使わない（本番の php artisan route:cache は、クロージャのルートがあると失敗するため）
+Route::view('/', 'welcome');
