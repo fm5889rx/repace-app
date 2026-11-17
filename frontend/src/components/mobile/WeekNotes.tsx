@@ -14,7 +14,6 @@ import type { WeekData } from "@/types/api";
 import { useAppStore } from "@/store/AppStore";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EncouragementDialog } from "@/components/common/EncouragementDialog";
-import { buildEncouragement, summarizeWeek } from "@/lib/encouragement";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
 import { md } from "@/lib/date";
@@ -111,10 +110,11 @@ export function WeekNotes({ week, today }: Props) {
         }
         confirmLabel="完成させる"
         onConfirm={() => {
-          saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection });
-          confirmWeek(week.start_date);
           setAsking(false);
-          setCheer(buildEncouragement(summarizeWeek(week)));
+          // 所感も一緒に送って確定（R-07）し、続けて労いメッセージ（R-09）を取る
+          void confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }).then((msg) => {
+            if (msg !== null) setCheer(msg);
+          });
         }}
         onCancel={() => setAsking(false)}
       />

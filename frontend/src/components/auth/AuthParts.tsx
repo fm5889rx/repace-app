@@ -8,7 +8,7 @@
  * - PasswordInput: 欄の右端に目のアイコン（表示／非表示の切り替え。44px 四方以上）
  * - Banner: メッセージ欄（色だけに頼らず文言を必ず併記）
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 /** 中央のカード。上の帯・メニューは置かない（未ログインのため）。 */
 export function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
@@ -124,11 +124,22 @@ export function Banner({ kind, children }: { kind: BannerKind; children: React.R
   );
 }
 
-/** 「確認中…」（ログイン済みかを確かめている間）。 */
-export function Checking() {
+/**
+ * 確認中・読み込み中の表示。Render のコールドスタートで待たされるときのために、
+ * 1秒を超えたら「接続中…」、3秒を超えたら経過秒数つきの「サーバーを起動しています…」に変える。
+ */
+export function Checking({ label = "確認中…" }: { label?: string }) {
+  const [sec, setSec] = useState(0);
+  useEffect(() => {
+    const t0 = Date.now();
+    const t = setInterval(() => setSec(Math.floor((Date.now() - t0) / 1000)), 500);
+    return () => clearInterval(t);
+  }, []);
+  const text = sec >= 3 ? `サーバーを起動しています…（${sec}秒）` : sec >= 1 ? "接続中…" : label;
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-paper text-sm text-muted" role="status">
-      確認中…
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-2 bg-paper px-6 text-center text-sm text-muted" role="status">
+      <span>{text}</span>
+      {sec >= 3 && <span className="text-xs">無料のサーバーを使っているため、最初の1回は1分ほどかかることがあります。そのままお待ちください。</span>}
     </main>
   );
 }

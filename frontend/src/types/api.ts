@@ -69,3 +69,17 @@ export type MealKey = "breakfast" | "lunch" | "snack" | "dinner" | "alcohol";
 export interface UserResponse {
   data: UserData;
 }
+
+/** P-01・R-05 の行動の選択肢（クイックタグ）。睡眠は is_sleep が true。 */
+export interface ActivityPreset {
+  id: string;
+  label: string;
+  is_sleep: boolean;
+  use_count: number;
+}
+
+/** R-09 のレスポンスの data（労いメッセージ。AI が使えないときは定型文で source が fallback）。 */
+export interface Encouragement {
+  message: string;
+  source: "ai" | "fallback";
+}

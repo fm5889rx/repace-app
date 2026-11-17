@@ -6,20 +6,20 @@
  * （前の「ロック画面」に代わるもの。W-05 のプレビューは全員が見られ、未アクティベーションには「SAMPLE」の透かしが重なる。）
  * - 案内: 「印刷・PDF出力を行うには、プレミアムアクセスの有効化が必要です。」
  * - 招待コード入力欄と「適用する」。コードが空のあいだは押せない。違うコードは欄の下に「コードが正しくありません。」。
- *   （モックの挙動: REPACE2026 で成功。前後の空白・大文字小文字は区別しない。1分に5回を超えると 429 のメッセージ）
- * - 一般の方: 将来の Stripe 決済への誘導ボタン（今回は押せないモック「決済準備中（NEXTステップ）」）。
+ *   適用は A-05（PATCH /api/v1/user/activate）。429（試行が多すぎる）のメッセージもサーバーの文言を出す。
+ * - 一般の方: 将来の Stripe 決済への誘導ボタン（今回は押せない「決済準備中（NEXTステップ）」）。
  * - 成功したらモーダルを閉じ、「SAMPLE」の透かしが即座に消える（そのまま印刷ダイアログを開ける状態）。
  * 印刷（@media print）では出さない。Esc・背景のクリック・「閉じる」で閉じられる。
  */
 import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "@/store/AppStore";
+import { ApiError } from "@/lib/api";
 
 export function ActivationModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { activate, notify } = useAppStore();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const tries = useRef<number[]>([]);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -39,22 +39,16 @@ export function ActivationModal({ open, onClose }: { open: boolean; onClose: () 
     if (!code.trim() || busy) return;
     setBusy(true);
     setError(null);
-    await new Promise((r) => setTimeout(r, 350)); // モックの通信待ち
-    const now = Date.now();
-    tries.current = [...tries.current.filter((t) => now - t < 60_000), now];
-    if (tries.current.length > 5) {
-      setBusy(false);
-      setError("試行回数が多すぎます。しばらくしてからやり直してください。");
-      return;
-    }
-    if (activate(code)) {
+    try {
+      await activate(code); // A-05。成功すると、利用者情報が更新されて透かしが消える
       notify("プレミアムアクセスを有効にしました。印刷できます。", "success");
-      setBusy(false);
       setCode("");
       onClose();
-    } else {
+    } catch (err) {
+      // 422（コード違い）・429（試行が多すぎる）・通信失敗は、入力欄の下に出す
+      setError(err instanceof ApiError ? (err.errors.invite_code?.[0] ?? err.message) : "通信できませんでした。ネットワークを確認してください。");
+    } finally {
       setBusy(false);
-      setError("コードが正しくありません。");
     }
   };
 

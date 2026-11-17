@@ -25,7 +25,6 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { EncouragementDialog } from "@/components/common/EncouragementDialog";
 import { DoctorMemoModal } from "@/components/memo/DoctorMemoModal";
-import { buildEncouragement, summarizeWeek } from "@/lib/encouragement";
 import { ActivityForm } from "@/components/common/ActivityForm";
 import { Sheet, type SheetInteractive } from "@/components/sheet/Sheet";
 import { DayPanel } from "./DayPanel";
@@ -303,10 +302,11 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         }
         confirmLabel="完成させる"
         onConfirm={() => {
-          saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection });
-          confirmWeek(week.start_date);
           setAsking(false);
-          setCheer(buildEncouragement(summarizeWeek(week)));
+          // 所感も一緒に送って確定（R-07）し、続けて労いメッセージ（R-09）を取る
+          void confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }).then((msg) => {
+            if (msg !== null) setCheer(msg);
+          });
         }}
         onCancel={() => setAsking(false)}
       />
