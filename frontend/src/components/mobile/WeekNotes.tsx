@@ -42,8 +42,7 @@ export function WeekNotes({ week, today }: Props) {
   };
   const commit = (patch: { weekly_goal?: string | null; weekly_reflection?: string | null }, v: string, limit: number) => {
     if (countChars(v) > limit) return;
-    saveNotes(week.start_date, patch);
-    notify("保存しました");
+    if (saveNotes(week.start_date, patch)) notify("保存しました");
   };
 
   return (

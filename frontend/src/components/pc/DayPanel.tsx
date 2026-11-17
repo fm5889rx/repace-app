@@ -75,8 +75,7 @@ export function DayPanel({ day, isToday, readOnly, onAddActivity, copyDisabled, 
   };
 
   const save = (patch: Partial<DaySummary>) => {
-    saveSummary(day.date, patch);
-    notify("保存しました");
+    if (saveSummary(day.date, patch)) notify("保存しました");
   };
 
   const mealField = (key: MealKey, nested = false) => (
