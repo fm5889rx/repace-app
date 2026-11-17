@@ -34,6 +34,15 @@ const nextConfig: NextConfig = {
    * ポートは含めない（ホスト名だけが照合される）。
    */
   allowedDevOrigins: ["10.0.2.2", "192.168.*.*"],
+  experimental: {
+    /**
+     * rewrites の中継（Next.js が自分で行う場合）が、API の応答を待つ最長の時間（ミリ秒）。
+     * 既定は30秒で、Render の無料枠のコールドスタート（最大約60秒）の途中で切れてしまうため、90秒にする。
+     * Vercel に置いたときは、Vercel の CDN が外部への中継を行い、その待ち時間の上限は120秒（Vercel の仕様）。
+     * 画面側（lib/api.ts）は60秒で待ちをやめるので、どちらもそれより長くしてある。
+     */
+    proxyTimeout: 90_000,
+  },
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${apiBaseUrl}/api/:path*` },

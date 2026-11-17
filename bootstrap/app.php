@@ -20,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // SPA（Next.js）からの Cookie 認証を有効にする（Sanctum。SANCTUM_STATEFUL_DOMAINS の端末だけ）
         $middleware->statefulApi();
+
+        // Vercel（rewrites）と Render のリバースプロキシを経由して届くため、X-Forwarded-* を信頼する。
+        // 信頼しないと、HTTPS で来ていても Laravel が HTTP と誤認し、URL の生成・リダイレクトが http になる。
+        // Render は、前段のロードバランサーしかコンテナに届かない（直接の接続はない）ため、すべてを信頼してよい。
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
