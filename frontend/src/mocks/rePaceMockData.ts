@@ -175,7 +175,8 @@ function standardWeeks(): Record<string, WeekData> {
 /** 全日が最大入力の週（A4 1ページの自動縮小の確認用）。 */
 function heavyWeeks(): Record<string, WeekData> {
   const diary = "あ".repeat(80) + "いろはにほへと"; // 90 文字ちょうど
-  const meals = { breakfast: "パンとコーヒー", lunch: "カレースパゲティ", snack: "クッキー", dinner: "豚しゃぶとサラダ", alcohol: "ビール500" };
+  // 食事は5項目の合計が70文字ちょうど（1項目14文字×5）
+  const meals = { breakfast: "パンとコーヒーとヨーグルトと", lunch: "カレースパゲティとサラダとス", snack: "クッキーとチョコレートとお茶", dinner: "豚しゃぶとサラダとごはんと味", alcohol: "ビールとハイボールを少しだけ" };
   const days: Record<number, { segments: Segment[]; summary: DaySummary }> = {};
   for (let i = 0; i < 7; i++) {
     days[i] = {
@@ -190,7 +191,7 @@ function heavyWeeks(): Record<string, WeekData> {
     };
   }
   const cur = fill(emptyWeek("2026-11-02"), days);
-  cur.weekly_goal = "毎日少しずつ勉強を進めて、生活のリズム".slice(0, 40);
+  cur.weekly_goal = "毎日少しずつ勉強を進めて、生活のリズムを整え、朝は決まった時間に起きて散歩をして、夜は早めに休む。".slice(0, 40);
   cur.weekly_reflection = "今週は、朝の気分が上がらない日が多かったが、散歩をした日は夕方に気分が軽くなった。".repeat(3).slice(0, 250);
   return { [cur.start_date]: cur };
 }

@@ -89,7 +89,11 @@ function diaryLines(days: DayData[]): { key: string; text: string }[] {
     .map((d) => ({ key: d.date, text: `${md(d.date)}(${weekdayJa(d.date)}): ${d.summary!.diary}` }));
 }
 
-/** 食事の行（朝・昼・間食・夜の順。飲酒は夜の後ろに添える。空欄の項目は出さない）。 */
+/**
+ * 食事の行（朝・昼・間・夜の順。飲酒は夜の後ろに添える。空欄の項目は出さない）。
+ * 1行に入る文字数を増やすため、見出しは1文字、区切りは半角スペースにする。
+ * 日付は、同じ行の左（日記）に出ているときは省く（日記がない日だけ付ける）。
+ */
 function mealLines(days: DayData[]): { key: string; text: string }[] {
   const out: { key: string; text: string }[] = [];
   days.forEach((d) => {
@@ -98,10 +102,10 @@ function mealLines(days: DayData[]): { key: string; text: string }[] {
     const parts: string[] = [];
     if (s.breakfast) parts.push(`朝${s.breakfast}`);
     if (s.lunch) parts.push(`昼${s.lunch}`);
-    if (s.snack) parts.push(`間食${s.snack}`);
+    if (s.snack) parts.push(`間${s.snack}`);
     if (s.dinner) parts.push(`夜${s.dinner}`);
     if (s.alcohol) parts.push(s.alcohol);
-    if (parts.length) out.push({ key: d.date, text: `${md(d.date)} ${parts.join("、")}` });
+    if (parts.length) out.push({ key: d.date, text: `${s.diary ? "" : `${md(d.date)} `}${parts.join(" ")}` });
   });
   return out;
 }
