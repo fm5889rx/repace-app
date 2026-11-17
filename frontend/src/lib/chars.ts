@@ -17,10 +17,12 @@ export const REFLECTION_LIMIT = 250;
 /** 診察メモ（F-12）の上限。 */
 export const DOCTOR_MEMO_LIMIT = 500;
 
-const GREEN: [number, number, number] = [34, 197, 94];
-const YELLOW: [number, number, number] = [234, 179, 8];
-const ORANGE: [number, number, number] = [249, 130, 40];
-const RED: [number, number, number] = [239, 68, 68];
+// 白・紙色（#faf8f3）の背景に対して、UI 部品の境界の目安 3:1 以上（WCAG 1.4.11）になる濃さにしてある
+// （補間の途中の色も 3.4:1 以上。Q-52）
+const GREEN: [number, number, number] = [22, 142, 68];
+const YELLOW: [number, number, number] = [184, 121, 0];
+const ORANGE: [number, number, number] = [214, 86, 14];
+const RED: [number, number, number] = [220, 38, 38];
 
 function mix(a: [number, number, number], b: [number, number, number], t: number): string {
   const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));

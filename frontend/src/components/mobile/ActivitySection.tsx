@@ -67,7 +67,7 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
           key={`add-${key}`}
           mode="add"
           initial={{ start: s, end: defaultEnd(s), content: "", is_sleep: false, is_highlight: false }}
-          onSave={(next) => { saveSegments(date, next); notify("保存しました"); changeEditing(null); }}
+          onSave={(next) => { if (saveSegments(date, next)) notify("保存しました"); changeEditing(null); }}
           {...shared}
         />
       );
@@ -79,7 +79,7 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
           mode="edit"
           editIndex={editing.index}
           initial={sorted[editing.index]}
-          onSave={(next) => { saveSegments(date, next); notify("保存しました"); changeEditing(null); }}
+          onSave={(next) => { if (saveSegments(date, next)) notify("保存しました"); changeEditing(null); }}
           onDelete={() => setDeleting(editing.index)}
           {...shared}
         />

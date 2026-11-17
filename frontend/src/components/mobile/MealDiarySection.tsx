@@ -61,13 +61,11 @@ export function MealDiarySection({ date, summary, readOnly, onUnsavedChange }: P
 
   const commitMeal = (key: MealKey) => {
     if (mealOver > 0) return; // 上限を超えている間は保存しない
-    saveSummary(date, { [key]: meals[key] === "" ? null : meals[key] });
-    notify("保存しました");
+    if (saveSummary(date, { [key]: meals[key] === "" ? null : meals[key] })) notify("保存しました");
   };
   const commitDiary = () => {
     if (diaryOver > 0) return;
-    saveSummary(date, { diary: diary === "" ? null : diary });
-    notify("保存しました");
+    if (saveSummary(date, { diary: diary === "" ? null : diary })) notify("保存しました");
   };
 
   const mealField = (key: MealKey, nested = false) => (

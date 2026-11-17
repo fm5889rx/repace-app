@@ -176,7 +176,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                       value={goal}
                       disabled={locked}
                       onChange={(e) => setGoal(e.target.value)}
-                      onBlur={() => { if (countChars(goal) <= GOAL_LIMIT) { saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal }); notify("保存しました"); } }}
+                      onBlur={() => { if (countChars(goal) <= GOAL_LIMIT) { if (saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal })) notify("保存しました"); } }}
                       className={`${noteInput} font-bold`}
                     />
                     <span className={`shrink-0 text-[6pt] ${goalLeft < 0 ? "font-bold text-danger" : "text-gray-400"}`}>{goalLeft >= 0 ? `残り${goalLeft}` : `超過${-goalLeft}`}</span>
@@ -189,7 +189,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                       value={reflection}
                       disabled={locked}
                       onChange={(e) => setReflection(e.target.value)}
-                      onBlur={() => { if (countChars(reflection) <= REFLECTION_LIMIT) { saveNotes(week.start_date, { weekly_reflection: reflection === "" ? null : reflection }); notify("保存しました"); } }}
+                      onBlur={() => { if (countChars(reflection) <= REFLECTION_LIMIT) { if (saveNotes(week.start_date, { weekly_reflection: reflection === "" ? null : reflection })) notify("保存しました"); } }}
                       className={`${noteInput} h-full resize-none`}
                     />
                     <span className={`pointer-events-none absolute bottom-0 right-1 text-[6pt] ${refLeft < 0 ? "font-bold text-danger" : "text-gray-400"}`}>{refLeft >= 0 ? `残り${refLeft}文字` : `超過${-refLeft}文字`}</span>
@@ -252,7 +252,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
               shortcutCount={8}
               initial={{ start: pop.start, end: pop.end, content: "", is_sleep: false, is_highlight: false }}
               daySegments={popDay.segments}
-              onSave={(next: Segment[]) => { saveSegments(pop.date, next); notify("保存しました"); closePop(); }}
+              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notify("保存しました"); closePop(); }}
               onCancel={closePop}
               onDirtyChange={setPopDirty}
             />
@@ -266,7 +266,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
               editIndex={pop.index}
               initial={popDay.segments[pop.index]}
               daySegments={popDay.segments}
-              onSave={(next: Segment[]) => { saveSegments(pop.date, next); notify("保存しました"); closePop(); }}
+              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notify("保存しました"); closePop(); }}
               onDelete={() => setDeleting(pop.index)}
               onCancel={closePop}
               onDirtyChange={setPopDirty}

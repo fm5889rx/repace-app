@@ -32,8 +32,7 @@ export function MoodSection({ date, summary, readOnly }: Props) {
     [],
   );
   const save = (patch: Partial<DaySummary>) => {
-    saveSummary(date, patch);
-    notify("保存しました");
+    if (saveSummary(date, patch)) notify("保存しました");
   };
   const morning = summary?.morning_mood ?? null;
   const dayMood = summary?.day_mood ?? null;
