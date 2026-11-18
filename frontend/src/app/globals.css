@@ -111,19 +111,20 @@ body {
 /*
  * iPhone の Safari は @page の size を無視して、A4 縦（約 794 × 1123px）で印刷する。
  * そのため、iOS で縦向きに印刷されるときだけ、横向きの記録表を右へ 90 度回して、縦の用紙に収める。
- * Safari は上下左右に余白（約 14mm、下は約 35mm。URL と日付も入る）を取り、
- * 指定した寸法を約 6% 大きく出す。そのため、1ページに収まる大きさ（--u = 0.72mm。記録表は幅 約 210mm）にする
- * （0.8mm では、2ページ目に溢れた。シミュレーターで確かめた値）。
+ * Safari は上下左右に余白（約 14mm、下は約 35mm。URL と日付も入る）を取り、指定した寸法を約 6% 大きく出す。
+ * 印刷できるのは約 182 × 248mm。記録表（幅 277u × 高さ 194u）がそこに収まる最大の大きさにする
+ * （--u = 0.83mm。0.84mm で1ページに収まる限界、0.8mm の旧設定より約4%、0.72mm の旧々設定より約15%大きい）。
+ * ページ自身の余白（8〜10u）は、Safari の余白と二重になるので、この場合はなくす。
  * -webkit-touch-callout は iOS だけにある。PC の Chrome は、印刷のとき (orientation: portrait) に
  * 当てはまることがあり（ヘッドレスの PDF 出力で確認）、これを併用しないと PC の PDF まで回ってしまう。
  */
 @media print and (orientation: portrait) {
   @supports (-webkit-touch-callout: none) {
-    :root { --u: 0.72mm; }
-    html, body { width: calc(var(--u) * 210) !important; height: calc(var(--u) * 297) !important; }
+    :root { --u: 0.83mm; }
+    html, body { width: calc(var(--u) * 194) !important; height: calc(var(--u) * 277) !important; }
     .rp-print-page {
-      position: absolute !important; top: 0 !important; left: calc(var(--u) * 210) !important;
-      width: calc(var(--u) * 297) !important; height: calc(var(--u) * 210) !important;
+      position: absolute !important; top: 0 !important; left: calc(var(--u) * 194) !important;
+      width: calc(var(--u) * 277) !important; height: calc(var(--u) * 194) !important; padding: 0 !important;
       transform-origin: top left; transform: rotate(90deg);
     }
   }
