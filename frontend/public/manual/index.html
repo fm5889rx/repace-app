@@ -166,10 +166,16 @@
   /* サーバー起動のコラムの見本 */
   .sample-msg { display: inline-block; padding: 1.5mm 4mm; border-radius: 3mm; background: #1f2937; color: #fff; font-size: 9.5pt; margin: 1mm 0 2mm; }
 
+  /* 画面で読むときだけ、いちばん下に余白をあける（スマホのブラウザの下のバーに、最後の枠が隠れて、
+     いちばん下まで読めなくなるのを防ぐ）。印刷・PDFには影響しない。 */
+  @media screen {
+    body { padding-bottom: calc(28mm + env(safe-area-inset-bottom, 0px)); }
+  }
+
   /* ---- スマホの画面で読むとき（画面のみ。印刷・PDFには影響しない） ----
      横に並べている部分（文章＋画像、画像2枚、3列の枠）を縦に並べ、文字の列が細くならないようにする。 */
   @media screen and (max-width: 640px) {
-    body { padding: 0 5mm; }
+    body { padding: 0 5mm calc(28mm + env(safe-area-inset-bottom, 0px)); }
     .with-shot, .with-shot.wide, .with-shot.left { grid-template-columns: 1fr; gap: 4mm; }
     .with-shot > figure.shot { width: 62mm; max-width: 100%; margin: 0 auto; }
     .two-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
