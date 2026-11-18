@@ -99,11 +99,12 @@ export function DayPanel({ day, isToday, readOnly, onAddActivity, copyDisabled, 
     <div className="space-y-3 p-3 text-sm">
       {/* 見出し: 選択中の日付の行（左端のアクセントバー・淡いティールの背景）と同じ色でつなぐ */}
       <div className="flex items-start justify-between gap-2 rounded-r-lg border-l-4 border-teal-deep bg-teal-50/70 px-3 py-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-bold">
-            {mdWithWeekday(day.date)}
-            {isToday && <span className="rounded-full bg-warm-200 px-2 py-0.5 text-[11px] font-normal text-ink">今日</span>}
-            <span className="font-normal text-muted">の記録</span>
+        <div className="min-w-0">
+          {/* 右のボタンで幅が狭くなっても、日付・「今日」のバッジ・「の記録」は1語ずつ折り返さず、行ごと次の行へ送る */}
+          <h2 className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base font-bold">
+            <span className="whitespace-nowrap">{mdWithWeekday(day.date)}</span>
+            {isToday && <span className="shrink-0 whitespace-nowrap rounded-full bg-warm-200 px-2 py-0.5 text-[11px] font-normal text-ink">今日</span>}
+            <span className="whitespace-nowrap font-normal text-muted">の記録</span>
           </h2>
           <p className="text-xs text-muted">睡眠時間 {day.sleep_hours.toFixed(1)} 時間（自動）</p>
         </div>
