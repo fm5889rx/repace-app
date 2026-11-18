@@ -87,11 +87,11 @@ export function HealthChart({ days, soft }: Props) {
             ))}
           </g>
         ))}
-        {/* 凡例 */}
+        {/* 凡例（記号は図形で描くので、文字には記号を入れない） */}
         <circle cx={PL + 8} cy={H - 10} r="3.5" fill="#fff" stroke="#000" strokeWidth="1.1" />
-        <text x={PL + 15} y={H - 7} fontSize="8.5" fill="#222">◯ 朝の気分</text>
+        <text x={PL + 15} y={H - 7} fontSize="8.5" fill="#222">朝の気分</text>
         <polygon points={`${PL + 100},${H - 14} ${PL + 96},${H - 7} ${PL + 104},${H - 7}`} fill="#fff" stroke="#d62828" strokeWidth="1.1" />
-        <text x={PL + 108} y={H - 7} fontSize="8.5" fill="#222">△ 疲労感</text>
+        <text x={PL + 108} y={H - 7} fontSize="8.5" fill="#222">疲労感</text>
       </svg>
       <table className="sr-only">
         <caption>体調追跡グラフの数値</caption>
