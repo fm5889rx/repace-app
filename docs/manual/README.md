@@ -21,7 +21,7 @@ rsync -a --delete docs/manual/index.html docs/manual/images frontend/public/manu
 2. 印刷（`Ctrl+P` / `Cmd+P`）→ 送信先「PDFに保存」。
 3. 用紙サイズ **A4**、向き **縦**、余白は「デフォルト」（ページの余白は CSS で指定済み）、**背景のグラフィック：オン**（背景色・色つきの枠が出ます）。
 
-見出し・画像・枠（コラムや注意書き）がページの途中で切れないよう、`break-inside: avoid` などを指定してあります。現在は 24 ページです。
+見出し・画像・枠（コラムや注意書き）がページの途中で切れないよう、`break-inside: avoid` などを指定してあります。現在は 25 ページです。
 
 ## 構成（全6章）
 
