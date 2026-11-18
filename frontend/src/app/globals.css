@@ -111,12 +111,13 @@ body {
 /*
  * iPhone の Safari は @page の size を無視して、A4 縦（約 794 × 1123px）で印刷する。
  * 縦向きで印刷されるときだけ、横向きの記録表を右へ 90 度回して、縦の用紙いっぱいに収める。
- * Safari は上下左右に余白（約 14mm、下は約 35mm。URL と日付も入る）を取るため、
- * 印刷できる約 182 × 248mm に収まる大きさ（--u = 0.8mm。記録表は幅 約 221mm）にする。
+ * Safari は上下左右に余白（約 14mm、下は約 35mm。URL と日付も入る）を取り、
+ * 指定した寸法を約 6% 大きく出す。そのため、1ページに収まる大きさ（--u = 0.72mm。記録表は幅 約 210mm）にする
+ * （0.8mm では、2ページ目に溢れた。シミュレーターで確かめた値）。
  * PC の Chrome などは、@page で横向きになるので、この指定は働かない。
  */
 @media print and (orientation: portrait) {
-  :root { --u: 0.8mm; }
+  :root { --u: 0.72mm; }
   html, body { width: calc(var(--u) * 210) !important; height: calc(var(--u) * 297) !important; }
   .rp-print-page {
     position: absolute !important; top: 0 !important; left: calc(var(--u) * 210) !important;
