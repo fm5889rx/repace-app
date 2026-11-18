@@ -33,3 +33,6 @@ age-key*
 key.txt
 *.sql
 backup*
+
+# 印刷（PDF 保存）で作った記録表。個人の記録が入るため、Git に入れない
+RePace_*.pdf
