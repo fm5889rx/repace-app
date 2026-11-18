@@ -80,7 +80,8 @@ const GRID_W = 225; // 24時間グリッドの幅（mm）
 const LABEL_W = 20; // 日付の列
 const COL_MOOD = 16;
 const COL_SLEEP = 16;
-const BODY_L = 8; // 下段（目標・日記・食事・所感）の左端（mm）。右のグラフと重ならないよう、日付の列より左に寄せる
+const BODY_L = 0; // 下段（目標・日記・食事・所感）の左端（mm）。原紙どおり、日付の列の左端にそろえる
+const CHART_L = 202; // 体調グラフの左端（mm）。下段の枠（0〜197）の右に5mm あける（原紙と同じ）
 
 /** 日記の行（日付つき、1日1行）。 */
 function diaryLines(days: DayData[]): { key: string; text: string }[] {
@@ -144,14 +145,13 @@ export function Sheet({ tone = "paper", watermark = false, week, bodyPt = 9, not
         ))}
       </div>
 
-      {/* 今週の目標 */}
-      <div className="absolute flex overflow-hidden border" style={{ left: mm(BODY_L), top: mm(101.9), width: mm(151), height: mm(12), borderColor: K.box, borderRadius: screen ? mm(1.5) : 0 }}>
-        <div className="flex shrink-0 items-center justify-center border-r text-center" style={{ width: mm(30), fontSize: pt(7), lineHeight: 1.25, borderColor: K.box, background: screen ? "#fafaf9" : undefined }}>
-          1日の出来事を<br />1件でまとめましょう。
-        </div>
-        <div className="flex flex-1 items-center px-1" style={{ fontSize: pt(9) }}>
-          {goalSlot ?? <span className="font-bold">今週の目標: {week.weekly_goal ?? ""}</span>}
-        </div>
+      {/* 今週の目標。原紙どおり、吹き出し（約33mm）と目標の枠（約150mm）を別にして、線でつなぐ */}
+      <div className="absolute flex items-center justify-center border text-center" style={{ left: mm(BODY_L + 4.5), top: mm(101.9), width: mm(33), height: mm(12), fontSize: pt(7), lineHeight: 1.25, borderColor: K.box, borderRadius: mm(2), background: screen ? "#fafaf9" : undefined }}>
+        1日の出来事を<br />1件でまとめましょう。
+      </div>
+      <div className="absolute border-t" style={{ left: mm(BODY_L + 37.5), top: mm(107.9), width: mm(4.5), borderColor: K.box }} />
+      <div className="absolute flex items-center overflow-hidden border px-1" style={{ left: mm(BODY_L + 42), top: mm(101.9), width: mm(150), height: mm(12), fontSize: pt(9), borderColor: K.box, borderRadius: mm(1.5) }}>
+        {goalSlot ?? <span className="font-bold">今週の目標: {week.weekly_goal ?? ""}</span>}
       </div>
 
       {/* 日記（左半分）と食事（右半分）の枠 */}
@@ -178,12 +178,12 @@ export function Sheet({ tone = "paper", watermark = false, week, bodyPt = 9, not
         <div className="min-h-0 flex-1 px-1.5 break-words whitespace-pre-wrap">{reflectionSlot ?? week.weekly_reflection ?? ""}</div>
       </div>
 
-      {/* 体調グラフ（右下） */}
-      <div className="absolute" style={{ left: mm(210), top: mm(101.9), width: mm(66) }}>
-        <div className="mb-0.5 text-center" style={{ fontSize: pt(5.5), lineHeight: 1.25 }}>
+      {/* 体調グラフ（右下）。原紙に合わせて、枠は約66mm 幅（縦軸の数字を除く）。用紙の下端近くまで広げる */}
+      <div className="absolute" style={{ left: mm(CHART_L), top: mm(101.9), width: mm(75) }}>
+        <div className="mb-0.5 text-center" style={{ fontSize: pt(7), lineHeight: 1.25 }}>
           朝起きたときの気分の良さ(◯)<br />1日の疲労感の強さ(△)をチェック！
         </div>
-        <div style={{ height: mm(62) }}>
+        <div style={{ height: mm(80) }}>
           <HealthChart days={week.days} soft={screen} />
         </div>
       </div>

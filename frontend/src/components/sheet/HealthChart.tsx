@@ -5,8 +5,8 @@
  * - 朝の気分（◯）は黒の丸と実線、疲労感（△）は赤の三角と破線。色だけに頼らず形と線種でも区別する。
  * - 未入力の日は点を打たず、線も途切れさせる（前後の点を結ばない）。凡例を表示する。
  * - 疲労感は「疲労感の強さ」（保存値）のまま描く（元気の残量ではない）。
- * - W-03 と W-05 で同じ部品を使う。W-03（soft）は、罫線をやわらかい色にし、曜日の間にも縦線を引いてグリッド状にする。
- *   W-05（印刷）は原紙どおり（縦線なし）。
+ * - 曜日と曜日の間に縦線を引く（原紙の曜日ごとの区切り。W-03・W-05 とも）。
+ * - W-03 と W-05 で同じ部品を使う。W-03（soft）は、罫線をやわらかい色にする。
  * - role="img" と aria-label、日ごとの数値の非表示の表を併記する。
  */
 import type { DayData } from "@/types/api";
@@ -14,12 +14,12 @@ import { weekdayJa } from "@/lib/date";
 
 interface Props {
   days: DayData[];
-  /** true のとき、罫線をやわらかいグレーにする（W-03 の画面用。W-05 の印刷は原紙どおり） */
+  /** true のとき、罫線をやわらかいグレーにする（W-03 の画面用。W-05 の印刷は黒に近い罫線） */
   soft?: boolean;
 }
 
-const W = 260;
-const H = 250;
+const W = 300; // 用紙の 75mm 幅 × 80mm 高さ（1mm = 4 単位）に合わせた viewBox
+const H = 320;
 const PL = 28; // 左（縦軸の数字）
 const PR = 8;
 const PT = 14;
@@ -62,11 +62,10 @@ export function HealthChart({ days, soft }: Props) {
         {Array.from({ length: 10 }, (_, i) => 10 + i * 10).map((v) => (
           <text key={v} x={PL - 4} y={y(v) + 3} fontSize="9" textAnchor="end" fill={grid.text}>{v}</text>
         ))}
-        {/* 曜日と曜日の間の縦線（W-03 の画面だけ。グリッド状にして、日ごとの値を読み取りやすくする） */}
-        {soft &&
-          Array.from({ length: n - 1 }, (_, i) => PL + ((W - PL - PR) * (i + 1)) / n).map((x) => (
-            <line key={x} x1={x} x2={x} y1={PT} y2={H - PB} stroke={grid.major} strokeWidth="0.6" />
-          ))}
+        {/* 曜日と曜日の間の縦線（画面・印刷とも。原紙の曜日ごとの区切り。日ごとの値を読み取りやすくする） */}
+        {Array.from({ length: n - 1 }, (_, i) => PL + ((W - PL - PR) * (i + 1)) / n).map((x) => (
+          <line key={x} x1={x} x2={x} y1={PT} y2={H - PB} stroke={grid.major} strokeWidth="0.6" />
+        ))}
         <rect x={PL} y={PT} width={W - PL - PR} height={H - PT - PB} fill="none" stroke={grid.frame} strokeWidth="0.8" />
         {/* 横軸（曜日） */}
         {days.map((d, i) => (
