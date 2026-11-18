@@ -109,7 +109,8 @@ class SessionTest extends TestCase
             $checked++;
         }
 
-        $this->assertGreaterThanOrEqual(2, $checked);
+        // 保護された API は 17 本。数え漏れで、検査が空振りしないようにする
+        $this->assertGreaterThanOrEqual(17, $checked);
     }
 
     public function test_ヘルスチェックは認証なしで200を返し_d_bに触れない(): void
