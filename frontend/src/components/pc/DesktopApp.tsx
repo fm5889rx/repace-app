@@ -39,7 +39,7 @@ interface Props {
 
 export function DesktopApp({ date, setDate }: Props) {
   const router = useRouter();
-  const { logout, today } = useAppStore();
+  const { logout, today, user } = useAppStore();
   const nav = useWeekNav(date);
   const { week } = nav;
   const [calendar, setCalendar] = useState(false);
@@ -62,16 +62,25 @@ export function DesktopApp({ date, setDate }: Props) {
           {mdWithWeekday(week.start_date)} 〜 {mdWithWeekday(week.end_date)}
         </button>
         <button type="button" aria-label="次の週" disabled={!nav.canNextWeek} onClick={() => goWeek(nextStart)} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50 disabled:opacity-30">›</button>
-        <button type="button" onClick={() => setCalendar(true)} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50">カレンダー</button>
+        {/* 週の表示ボタンと同じカレンダーを開く。幅が足りないときは省き、中央のユーザー名の幅を確保する */}
+        <button type="button" onClick={() => setCalendar(true)} className="hidden min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:block">カレンダー</button>
         {week.is_confirmed && (
           <span className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-bold text-muted">確定済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）</span>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          <button type="button" onClick={() => guard(() => router.push(`/preview?date=${week.start_date}`))} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">PDFプレビュー</button>
-          <button type="button" onClick={() => setMemoOpen(true)} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">診察メモ</button>
-          <ManualLink className="inline-flex min-h-9 items-center rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50"><span aria-hidden="true">📖&nbsp;</span>使い方ガイド</ManualLink>
-          <button type="button" onClick={() => guard(() => router.push("/settings"))} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">設定</button>
-          <button type="button" onClick={() => setLogoutAsk(true)} className="min-h-9 rounded-lg border border-gray-400 px-4 text-xs hover:bg-brand-50">ログアウト</button>
+        {/* 中央: ログイン中のユーザー名（長い名前は省略し、全体は title で見られる） */}
+        <div className="min-w-0 flex-1 px-2 text-center">
+          {user && (
+            <span title={user.name} aria-label={`ログイン中のユーザー: ${user.name}`} className="block truncate text-sm font-bold text-ink">
+              {user.name}
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={() => guard(() => router.push(`/preview?date=${week.start_date}`))} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4">PDFプレビュー</button>
+          <button type="button" onClick={() => setMemoOpen(true)} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4">診察メモ</button>
+          <ManualLink className="inline-flex min-h-9 items-center rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4"><span aria-hidden="true">📖&nbsp;</span>使い方ガイド</ManualLink>
+          <button type="button" onClick={() => guard(() => router.push("/settings"))} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4">設定</button>
+          <button type="button" onClick={() => setLogoutAsk(true)} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4">ログアウト</button>
           <VersionLabel className="ml-1" />
         </div>
       </header>

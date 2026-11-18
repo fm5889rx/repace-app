@@ -13,7 +13,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && install-php-extensions pdo_mysql zip intl bcmath opcache \
     && a2enmod rewrite headers \
-    && a2dismod -f autoindex status
+    && a2dismod -f autoindex status \
+    # 標準の ports.conf の「Listen 80」を消す（待ち受けは docker/production/apache.conf の PORT だけにする）
+    && sed -i 's/^Listen 80$//' /etc/apache2/ports.conf
 
 COPY docker/production/php.ini /usr/local/etc/php/conf.d/zz-app.ini
 COPY docker/production/apache.conf /etc/apache2/sites-available/000-default.conf
