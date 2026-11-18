@@ -57,7 +57,7 @@ interface Palette {
   diag: string;
 }
 const PALETTE: Record<SheetTone, Palette> = {
-  paper: { box: "#000", line: "#6b7280", strong: "#666", dot: "#aaa", ink: "#000", sub: "#6b7280", diag: "#555" },
+  paper: { box: "#000", line: "#000", strong: "#000", dot: "#777", ink: "#000", sub: "#6b7280", diag: "#000" },
   screen: { box: "#d6d3d1", line: "#e7e5e4", strong: "#d6d3d1", dot: "#e7e5e4", ink: "#292524", sub: "#78716c", diag: "#d6d3d1" },
 };
 
@@ -77,9 +77,11 @@ interface Props {
 }
 
 const GRID_W = 225; // 24時間グリッドの幅（mm）
-const LABEL_W = 20; // 日付の列
-const COL_MOOD = 16;
-const COL_SLEEP = 16;
+const LABEL_W = 16; // 日付の列
+const COL_GAP = 4.6; // グリッドと右端の2列の間の隙間（原紙と同じ）
+const COL_MOOD = 15;
+const COL_SLEEP = 15;
+const RIGHT_L = LABEL_W + GRID_W + COL_GAP; // 右端の2列の左端
 const BODY_L = 0; // 下段（目標・日記・食事・所感）の左端（mm）。原紙どおり、日付の列の左端にそろえる
 const CHART_L = 202; // 体調グラフの左端（mm）。下段の枠（0〜197）の右に5mm あける（原紙と同じ）
 
@@ -135,8 +137,9 @@ export function Sheet({ tone = "paper", watermark = false, week, bodyPt = 9, not
           <span key={h} className="absolute font-bold" style={{ left: `${(h / 24) * 100}%`, transform: "translateX(-50%)", fontSize: pt(7), lineHeight: mm(5) }}>{h}</span>
         ))}
       </div>
-      <div className="absolute text-center" style={{ left: mm(LABEL_W + GRID_W), top: mm(7), width: mm(COL_MOOD), height: mm(5), fontSize: pt(5.5), lineHeight: mm(5) }}>1日の気分</div>
-      <div className="absolute text-center" style={{ left: mm(LABEL_W + GRID_W + COL_MOOD), top: mm(7), width: mm(COL_SLEEP), height: mm(5), fontSize: pt(5.5), lineHeight: mm(5) }}>睡眠/排便</div>
+      {/* 右の2列の見出し（原紙どおり枠で囲む。下の列とは枠線を共有する） */}
+      <div className="absolute border border-b-0 bg-white text-center" style={{ left: mm(RIGHT_L), top: mm(7), width: mm(COL_MOOD), height: mm(5), fontSize: pt(5.5), lineHeight: mm(4.6), borderColor: K.line }}>1日の気分</div>
+      <div className="absolute border border-b-0 bg-white text-center" style={{ left: mm(RIGHT_L + COL_MOOD), top: mm(7), width: mm(COL_SLEEP), height: mm(5), fontSize: pt(5.5), lineHeight: mm(4.6), borderColor: K.line }}>睡眠/排便</div>
 
       {/* 日ごとの行 */}
       <div className="absolute" style={{ left: 0, top: mm(12), width: mm(277), height: mm(88.9) }}>
@@ -306,7 +309,8 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
             className="absolute inset-y-0"
             style={{
               left: `${(h / 24) * 100}%`,
-              borderLeft: h % 2 === 0 ? `${mm(screen ? 0.3 : 0.5)} solid ${K.strong}` : `${mm(0.2)} dotted ${K.dot}`,
+              // Safari の印刷は 1px 未満の線を描かないため、最低 1px にする（iPhone で1時間ごとの点線が消えるのを防ぐ）
+              borderLeft: h % 2 === 0 ? `max(1px, ${mm(screen ? 0.3 : 0.25)}) solid ${K.strong}` : `max(1px, ${mm(0.2)}) dotted ${K.dot}`,
               opacity: h === 0 || h === 24 ? 0 : 1,
             }}
           />
@@ -370,6 +374,9 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
           <div className="pointer-events-none absolute inset-y-0 bg-brand-500/15" style={{ left: `${(hover / 1440) * 100}%`, width: `${(15 / 1440) * 100}%` }} />
         )}
       </div>
+
+      {/* グリッドと右端の2列の間の隙間 */}
+      <div className="shrink-0" style={{ width: mm(COL_GAP), height: mm(height) }} aria-hidden="true" />
 
       {/* 右端の2列 */}
       <div className="flex items-center justify-center border bg-white" style={{ width: mm(COL_MOOD), height: mm(height), fontSize: pt(8), borderColor: K.line }}>
