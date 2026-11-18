@@ -12,9 +12,10 @@
  * - 上の帯（印刷されない）: 戻る、週の移動（今日を含む週まで）、カレンダー、確定済みの表示、バージョン、印刷ボタン。
  * - 1ページ厳守: シートは用紙どおりの寸法（277mm × 194mm）。日記・食事の枠と所感の枠は、あふれる場合だけ
  *   文字サイズを 9pt から 6pt まで 0.5pt ずつ下げる（描画後に高さを測って判定。画面と印刷で同じ結果）。
+ * - 利用者情報（has_premium_access）は、開いたときと画面に戻ったときに取り直す（スマホで有効化した結果を、開いたままの PC に反映するため）。
  * - 画面の縮小は表示だけで、印刷では解除する。スマホは幅に合わせて縮小し、ズームボタンで拡大できる。
  */
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAppStore } from "@/store/AppStore";
@@ -58,7 +59,7 @@ function FittedSheet({ week, watermark }: { week: WeekData; watermark: boolean }
 export function PreviewScreen() {
   const { allowed, user } = useRequireAuth();
   const params = useSearchParams();
-  const { today } = useAppStore();
+  const { today, refreshUser } = useAppStore();
   const [picked, setPicked] = useState<string | null>(null);
   const [calendar, setCalendar] = useState(false);
   const [activating, setActivating] = useState(false);
@@ -70,6 +71,19 @@ export function PreviewScreen() {
   const load = useWeekLoad(target, true); // 印刷前に、いつも最新の記録を取り直す（R-01）
   const { week } = nav;
   const premium = user?.has_premium_access ?? false;
+  // ほかの端末（スマホなど）でアクティベーションした結果を反映するため、開いたときと、画面に戻ったときに利用者情報を取り直す
+  useEffect(() => {
+    void refreshUser();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshUser();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [refreshUser]);
   const [fitRef, fitScale] = useFitScale(true, 0.2, 1.6, 36); // 36px: 下の注意書きの分
   const [fitMobileRef, fitMobileScale] = useFitScale(false);
   const sig = useMemo(() => signature(week), [week]);
@@ -139,6 +153,7 @@ export function PreviewScreen() {
               </div>
             </div>
             <p className="rp-no-print px-3 pt-1 text-center text-xs text-muted">紙1枚の全体（横幅にぴったり）。ピンチやボタンで拡大できます。</p>
+            <p className="rp-no-print px-3 pt-1 text-center text-xs text-muted">iPhone の Safari で、2回目の印刷のときに「自動的に印刷することは禁止されています」と出たら、「許可」を押してください（Safari の仕様です）。</p>
             <div className="rp-no-print fixed bottom-4 right-3 z-30 flex gap-2">
               {[{ l: "−", f: () => setZoom((z) => Math.max(1, z - 0.5)), a: "縮小" }, { l: "＋", f: () => setZoom((z) => Math.min(4, z + 0.5)), a: "拡大" }, { l: "全体", f: () => setZoom(1), a: "全体表示に戻す" }].map((b) => (
                 <button key={b.l} type="button" aria-label={b.a} onClick={b.f} className="min-h-11 min-w-11 rounded-xl border border-gray-400 bg-surface px-3 text-sm font-bold shadow">{b.l}</button>
