@@ -80,6 +80,8 @@ interface AppStore {
   deletePreset: (id: string) => void;
   /** アクティベーション（A-05）。成功すると利用者情報を更新する。失敗は ApiError（422 コード違い・429 試行過多） */
   activate: (code: string) => Promise<void>;
+  /** 利用者情報（A-04）を取り直す。ほかの端末でアクティベーションした結果などを、開いたままの画面へ反映する。失敗しても何もしない */
+  refreshUser: () => Promise<void>;
   /** 週開始曜日の設定の取得（S-02）。失敗は ApiError */
   fetchWeekStartSettings: () => Promise<WeekStartSettings>;
   /** 週開始曜日の保存（S-01）。選んだ日付を送る。成功すると利用者情報（A-04）も更新する。失敗は ApiError */
@@ -493,6 +495,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     setUser(r.data);
   }, []);
 
+  const refreshUser = useCallback(async (): Promise<void> => {
+    try {
+      const r = await apiFetch<UserResponse>("/api/v1/user");
+      setUser(r.data);
+    } catch {
+      /* 通信失敗・401 は、いまの表示のままにする（401 は各操作の失敗時に処理される） */
+    }
+  }, []);
+
   const fetchWeekStartSettings = useCallback(async (): Promise<WeekStartSettings> => {
     const r = await apiFetch<{ data: WeekStartSettings }>("/api/v1/user/settings");
     return r.data;
@@ -511,11 +522,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ready, user, loggedOut, today, presets, snack,
       login, register, logout, getWeek, hasWeek, loadWeek, saveSegments, saveSummary, saveNotes, notifyLocked, confirmWeek,
-      saveDoctorMemo, fetchRecordedDays, copyActivities, deletePreset, activate, fetchWeekStartSettings, saveWeekStart, notify, dismissSnack,
+      saveDoctorMemo, fetchRecordedDays, copyActivities, deletePreset, activate, refreshUser, fetchWeekStartSettings, saveWeekStart, notify, dismissSnack,
     }),
     [ready, user, loggedOut, today, presets, snack, login, register, logout, getWeek, hasWeek, loadWeek, saveSegments,
       saveSummary, saveNotes, notifyLocked, confirmWeek, saveDoctorMemo, fetchRecordedDays, copyActivities, deletePreset,
-      activate, fetchWeekStartSettings, saveWeekStart, notify, dismissSnack],
+      activate, refreshUser, fetchWeekStartSettings, saveWeekStart, notify, dismissSnack],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
