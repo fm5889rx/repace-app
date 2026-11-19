@@ -15,7 +15,7 @@
  * - 利用者情報（has_premium_access）は、開いたときと画面に戻ったときに取り直す（スマホで有効化した結果を、開いたままの PC に反映するため）。
  * - 画面の縮小は表示だけで、印刷では解除する。スマホは幅に合わせて縮小し、ズームボタンで拡大できる。
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAppStore } from "@/store/AppStore";
@@ -26,35 +26,10 @@ import { CalendarModal } from "@/components/common/CalendarModal";
 import { VersionLabel } from "@/components/common/VersionLabel";
 import { Checking } from "@/components/auth/AuthParts";
 import { useWeekLoad, weekLoadScreen } from "@/components/common/WeekGate";
-import { Sheet } from "@/components/sheet/Sheet";
+import { FittedSheet, signature } from "@/components/sheet/FittedSheet";
 import { ActivationModal } from "./ActivationModal";
 import { Snackbar } from "@/components/common/Snackbar";
 import { addDays, md, mdWithWeekday } from "@/lib/date";
-import type { WeekData } from "@/types/api";
-
-const STEPS = [9, 8.5, 8, 7.5, 7, 6.5, 6];
-
-/** 内容が変わったら文字サイズの判定をやり直すための署名。 */
-function signature(w: WeekData): string {
-  return JSON.stringify([w.start_date, w.weekly_goal, w.weekly_reflection, w.days.map((d) => d.summary && [d.summary.diary, d.summary.breakfast, d.summary.lunch, d.summary.snack, d.summary.dinner, d.summary.alcohol])]);
-}
-
-/** 文字サイズの自動縮小つきのシート。あふれなくなるまで、標準 9pt から段階的に下げる。 */
-function FittedSheet({ week, watermark }: { week: WeekData; watermark: boolean }) {
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const noteRef = useRef<HTMLDivElement>(null);
-  const [bodyIdx, setBodyIdx] = useState(0);
-  const [noteIdx, setNoteIdx] = useState(0);
-
-  useLayoutEffect(() => {
-    const el = bodyRef.current;
-    if (el && el.scrollHeight > el.clientHeight + 1 && bodyIdx < STEPS.length - 1) setBodyIdx((i) => i + 1);
-    const nt = noteRef.current;
-    if (nt && nt.scrollHeight > nt.clientHeight + 1 && noteIdx < STEPS.length - 1) setNoteIdx((i) => i + 1);
-  }, [bodyIdx, noteIdx]);
-
-  return <Sheet watermark={watermark} week={week} bodyPt={STEPS[bodyIdx]} notePt={STEPS[noteIdx]} bodyRef={bodyRef} noteRef={noteRef} />;
-}
 
 export function PreviewScreen() {
   const { allowed, user } = useRequireAuth();

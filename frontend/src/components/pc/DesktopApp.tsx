@@ -26,7 +26,8 @@ import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { EncouragementDialog } from "@/components/common/EncouragementDialog";
 import { DoctorMemoModal } from "@/components/memo/DoctorMemoModal";
 import { ActivityForm } from "@/components/common/ActivityForm";
-import { Sheet, type SheetInteractive } from "@/components/sheet/Sheet";
+import type { SheetInteractive } from "@/components/sheet/Sheet";
+import { FittedSheet } from "@/components/sheet/FittedSheet";
 import { DayPanel } from "./DayPanel";
 import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
 import { md, mdWithWeekday } from "@/lib/date";
@@ -173,8 +174,9 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         <div ref={fitRef} className="relative min-w-0 flex-1 overflow-auto rounded-xl border border-stone-200 bg-white p-3 shadow-sm">
           <div style={{ width: SHEET_W_PX * scale, height: SHEET_H_PX * scale }} className="mx-auto shrink-0">
             <div className="origin-top-left" style={{ transform: `scale(${scale})`, width: `${277 * PX_PER_MM}px` }}>
-              <Sheet
+              <FittedSheet
                 tone="screen"
+                fitNote={false}
                 week={week}
                 interactive={interactive}
                 goalSlot={
