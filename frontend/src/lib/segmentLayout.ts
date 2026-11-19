@@ -42,9 +42,18 @@ export function planPieces(segments: Segment[]): Piece[] {
     bounds.add(it.b);
   });
   const cuts = [...bounds].sort((x, y) => x - y);
-  // 重なりの時間帯の上段・下段は、先に始まる区間が上段（同じなら添字の小さい方）
-  const order = [...items].sort((x, y) => x.a - y.a || x.b - y.b || x.index - y.index);
-  const rank = new Map(order.map((it, i) => [it.index, i]));
+  // 上段・下段は、区間ごとに1回だけ決める（部品ごとに決め直すと、1つの長い区間が、重なる相手によって
+  // 上段と下段を行き来してしまう）。開始が早い順（同じなら終了が遅い＝長い順、それも同じなら添字順）に並べ、
+  // 空いている最初の段（上段、なければ下段）に入れる。重なりは最大2つなので、2段で足りる。
+  const order = [...items].sort((x, y) => x.a - y.a || y.b - x.b || x.index - y.index);
+  const laneEnds: number[] = []; // 段ごとの、いま入っている区間の終了（分）
+  const laneOf = new Map<number, number>();
+  for (const it of order) {
+    let lane = laneEnds.findIndex((end) => end <= it.a);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = it.b;
+    laneOf.set(it.index, lane);
+  }
 
   const raw: Piece[] = [];
   for (const it of items) {
@@ -57,8 +66,8 @@ export function planPieces(segments: Segment[]): Piece[] {
       const others = items.filter((o) => o.index !== it.index && o.a <= mid && mid < o.b);
       let lane: Piece["lane"] = "full";
       if (others.length > 0) {
-        const mineFirst = [it, ...others].sort((x, y) => (rank.get(x.index)! - rank.get(y.index)!))[0].index === it.index;
-        lane = mineFirst ? "top" : "bottom";
+        // 3つ以上の重なりは保存できないが、万一あっても下段に入れる
+        lane = laneOf.get(it.index)! === 0 ? "top" : "bottom";
       }
       raw.push({ key: `${it.index}-${i}`, startMin: a, endMin: b, lane, text: null, segment: it.s, index: it.index });
     }
