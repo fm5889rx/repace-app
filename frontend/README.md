@@ -16,6 +16,7 @@ npm run dev                  # http://localhost:3000
 
 - `/api/*`・`/sanctum/*` は、Next.js の rewrites で Laravel（`API_BASE_URL`）へ中継する（同一オリジンなので Sanctum の Cookie 認証が使える）。
 - シーダーのテストユーザー: `taro@example.com` / `password123`（開発用。本番では作られない）。
+- 開発サーバー（`npm run dev`）は、iOS シミュレータの Safari で「確認中…」のまま進まないことがある。iPhone・iOS・Android の端末で確認するときは、`npm run build && npm start`（本番と同じビルド）を使う。Android の Chrome は開発サーバーでも画面は動くが、印刷の確認は本番ビルドで行う。
 - バージョン表示は環境変数 `NEXT_PUBLIC_APP_VERSION`（未設定なら出ない）。ビルド時に埋め込まれるので、変えたら再起動（本番は再デプロイ）する。
 
 ## 画面
