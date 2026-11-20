@@ -45,12 +45,20 @@ class EncouragementService
             $message = $this->ask($key, $stats);
         } catch (StrayRequestException $e) {
             throw $e; // テストで、モックしていない通信を見逃さない
-        } catch (ConnectionException|RequestException) {
-            Log::warning('労いメッセージの生成に失敗しました（通信）。定型文に切り替えます。');
+        } catch (ConnectionException|RequestException $e) {
+            // 原因の切り分け用に、例外の説明文を残す（cURL の状態など。キー・数値・生成文は含まない）
+            Log::warning('労いメッセージの生成に失敗しました（通信）。定型文に切り替えます。', [
+                'exception' => $e::class,
+                'detail' => mb_substr($e->getMessage(), 0, 200),
+                'timeout' => (int) config('repace.encouragement.timeout'),
+            ]);
 
             return $this->fallback($stats);
-        } catch (\Throwable) {
-            Log::warning('労いメッセージの生成に失敗しました。定型文に切り替えます。');
+        } catch (\Throwable $e) {
+            Log::warning('労いメッセージの生成に失敗しました。定型文に切り替えます。', [
+                'exception' => $e::class,
+                'detail' => mb_substr($e->getMessage(), 0, 200),
+            ]);
 
             return $this->fallback($stats);
         }
