@@ -284,6 +284,18 @@ class EncouragementTest extends TestCase
         Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $m, array $ctx): bool => ($ctx['google_message'] ?? null) === 'API key not valid');
     }
 
+    public function test_通信エラーの原因だけをログに残し_キーと生成文は残さない(): void
+    {
+        Log::spy();
+        Http::fake(['generativelanguage.googleapis.com/*' => fn () => throw new ConnectionException('cURL error 28: Operation timed out after 3001 milliseconds')]);
+
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $m, array $ctx): bool => ($ctx['exception'] ?? null) === ConnectionException::class
+            && str_contains((string) ($ctx['detail'] ?? ''), 'cURL error 28')
+            && ! str_contains(json_encode($ctx, JSON_UNESCAPED_UNICODE), 'test-key'));
+    }
+
     public function test_未ログインは401(): void
     {
         auth('web')->logout();
