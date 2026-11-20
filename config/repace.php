@@ -20,7 +20,7 @@ return [
 
     'encouragement' => [
         'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('ENCOURAGEMENT_MODEL') ?: 'gemini-2.5-flash',
+        'model' => env('ENCOURAGEMENT_MODEL') ?: 'gemini-3.5-flash-lite',
         'timeout' => (int) (env('ENCOURAGEMENT_TIMEOUT_SECONDS') ?: 3),
         'endpoint' => 'https://generativelanguage.googleapis.com/v1beta/models',
     ],

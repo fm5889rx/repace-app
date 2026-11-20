@@ -35,7 +35,7 @@ class EncouragementTest extends TestCase
         parent::setUp();
         $this->today('2026-11-23 10:00:00'); // 先週（11/16〜11/22）は終了している
         $this->user = $this->signIn();
-        config(['repace.encouragement.api_key' => 'test-key', 'repace.encouragement.model' => 'gemini-2.5-flash']);
+        config(['repace.encouragement.api_key' => 'test-key', 'repace.encouragement.model' => 'gemini-3.5-flash-lite']);
         $this->confirmedWeekWithRecords();
     }
 
@@ -89,7 +89,7 @@ class EncouragementTest extends TestCase
             return str_contains($body, '4日') && str_contains($body, '7')
                 && str_contains($body, '65') && str_contains($body, '35')
                 && $request->hasHeader('x-goog-api-key', 'test-key')
-                && str_contains($request->url(), 'gemini-2.5-flash:generateContent')
+                && str_contains($request->url(), 'gemini-3.5-flash-lite:generateContent')
                 && ! str_contains($request->url(), 'test-key');
         });
     }
@@ -313,6 +313,43 @@ class EncouragementTest extends TestCase
             ->expectsOutputToContain('source: ai')
             ->doesntExpectOutputToContain('test-key')
             ->assertSuccessful();
+    }
+
+    public function test_考える量の設定は_モデルの世代に合わせて付ける(): void
+    {
+        $this->gemini('おつかれさまでした。');
+        $this->ask()->assertOk();
+        Http::assertSent(fn (Request $r): bool => ($r->data()['generationConfig']['thinkingConfig'] ?? null) === ['thinkingLevel' => 'minimal']);
+
+        config(['repace.encouragement.model' => 'gemini-2.5-flash']);
+        $this->gemini('おつかれさまでした。');
+        $this->ask()->assertOk();
+        Http::assertSent(fn (Request $r): bool => ($r->data()['generationConfig']['thinkingConfig'] ?? null) === ['thinkingBudget' => 0]);
+
+        config(['repace.encouragement.model' => 'gemini-unknown']);
+        $this->gemini('おつかれさまでした。');
+        $this->ask()->assertOk();
+        Http::assertSent(fn (Request $r): bool => ! isset($r->data()['generationConfig']['thinkingConfig']) && str_contains($r->url(), 'gemini-unknown'));
+    }
+
+    public function test_混雑の503なら_もう一度だけ送り_a_iの文を返す(): void
+    {
+        Http::fake(['*' => Http::sequence()
+            ->push(['error' => ['status' => 'UNAVAILABLE', 'message' => 'high demand']], 503)
+            ->push(['candidates' => [['content' => ['parts' => [['text' => 'おつかれさまでした。']]]]]], 200)]);
+
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'ai');
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_503が続くなら_2回で諦めて定型文にする(): void
+    {
+        Http::fake(['*' => Http::response(['error' => ['status' => 'UNAVAILABLE']], 503)]);
+
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
+
+        Http::assertSentCount(2);
     }
 
     public function test_未ログインは401(): void

@@ -26,7 +26,7 @@ class CheckGemini extends Command
     private const SAMPLE = ['recorded_days' => 5, 'avg_sleep_hours' => 6.5, 'avg_morning_mood' => 60, 'avg_fatigue' => 40];
 
     /**
-     * 実行の入口。設定の表示 → 思考の設定ありで1回 → なしで1回 → アプリの本番と同じ経路（検査・定型文への切り替えを含む）で1回。
+     * 実行の入口。設定の表示 → 思考の設定の違い4通りで1回ずつ → アプリの本番と同じ経路（検査・定型文への切り替えを含む）で1回。
      */
     public function handle(EncouragementService $service): int
     {
@@ -40,17 +40,25 @@ class CheckGemini extends Command
             return self::FAILURE;
         }
 
-        $ok = false;
-        foreach ([true, false] as $withThinking) {
+        // 思考（考える処理）の設定の違いで、拒否されないか・速さがどう変わるかを比べる
+        $variants = [
+            '思考の設定なし' => null,
+            'thinkingBudget=0（2.5 系の書き方）' => ['thinkingBudget' => 0],
+            'thinkingLevel=minimal（3.x 系の書き方）' => ['thinkingLevel' => 'minimal'],
+            'thinkingLevel=low（3.x 系の書き方）' => ['thinkingLevel' => 'low'],
+        ];
+        foreach ($variants as $label => $thinking) {
             $this->newLine();
-            $this->info('【'.($withThinking ? '思考の設定ありで送る' : '思考の設定なしで送る').'】');
-            $ok = $this->call1($key, $model, $timeout, $withThinking) || $ok;
+            $this->info("【{$label}】");
+            $this->call1($key, $model, $timeout, $thinking);
         }
 
         $this->newLine();
         $this->info('【アプリと同じ経路（generate）】');
         config(['repace.encouragement.model' => $model, 'repace.encouragement.timeout' => $timeout]);
+        $start = microtime(true);
         $result = $service->generate(self::SAMPLE);
+        $this->line(sprintf('所要時間: %.1f 秒', microtime(true) - $start));
         $this->line('source: '.$result['source'].'（ai なら成功、fallback なら定型文）');
         $this->line('message: '.$result['message']);
 
@@ -60,11 +68,11 @@ class CheckGemini extends Command
     /**
      * Gemini API を1回呼び、状態・所要時間・エラーの内容・本文を表示する。本文が取れたら true。
      */
-    private function call1(string $key, string $model, int $timeout, bool $withThinking): bool
+    private function call1(string $key, string $model, int $timeout, ?array $thinking): bool
     {
         $generation = ['maxOutputTokens' => 200, 'temperature' => 0.7];
-        if ($withThinking) {
-            $generation['thinkingConfig'] = ['thinkingBudget' => 0];
+        if ($thinking !== null) {
+            $generation['thinkingConfig'] = $thinking;
         }
         $start = microtime(true);
         try {
@@ -86,6 +94,7 @@ class CheckGemini extends Command
             return false;
         }
         $text = $response->json('candidates.0.content.parts.0.text');
+        $this->line('考えたトークン数: '.($response->json('usageMetadata.thoughtsTokenCount') ?? '-'));
         $this->line('finishReason: '.($response->json('candidates.0.finishReason') ?? '-'));
         $this->line('本文: '.(is_string($text) ? $text : '（なし）'));
 
