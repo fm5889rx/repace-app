@@ -24,6 +24,7 @@ import { ManualLink } from "@/components/common/ManualLink";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { EncouragementDialog } from "@/components/common/EncouragementDialog";
+import { useCheer } from "@/components/common/useCheer";
 import { DoctorMemoModal } from "@/components/memo/DoctorMemoModal";
 import { ActivityForm } from "@/components/common/ActivityForm";
 import type { SheetInteractive } from "@/components/sheet/Sheet";
@@ -119,7 +120,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
   const [goal, setGoal] = useState(week.weekly_goal ?? "");
   const [reflection, setReflection] = useState(week.weekly_reflection ?? "");
   const [asking, setAsking] = useState(false);
-  const [cheer, setCheer] = useState<string | null>(null);
+  const cheer = useCheer();
 
   const locked = week.is_confirmed;
   const day = week.days.find((d) => d.date === selected) ?? week.days[0];
@@ -315,13 +316,11 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         onConfirm={() => {
           setAsking(false);
           // 所感も一緒に送って確定（R-07）し、続けて労いメッセージ（R-09）を取る
-          void confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }).then((msg) => {
-            if (msg !== null) setCheer(msg);
-          });
+          cheer.run((onConfirmed) => confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }, onConfirmed));
         }}
         onCancel={() => setAsking(false)}
       />
-      <EncouragementDialog message={cheer} onClose={() => setCheer(null)} />
+      <EncouragementDialog message={cheer.message} waiting={cheer.waiting} onClose={cheer.close} />
     </>
   );
 }

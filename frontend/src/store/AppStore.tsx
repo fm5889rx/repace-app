@@ -69,7 +69,7 @@ interface AppStore {
    * 週の確定（R-07。所感も一緒に送る）→ 労いメッセージ（R-09）。
    * 労いの文を返す（確定に失敗したとき、労いが取れなかったときは null。失敗はスナックバーで知らせる）。
    */
-  confirmWeek: (startDate: string, notes: { weekly_goal: string | null; weekly_reflection: string }) => Promise<string | null>;
+  confirmWeek: (startDate: string, notes: { weekly_goal: string | null; weekly_reflection: string }, onConfirmed?: () => void) => Promise<string | null>;
   /** 診察メモの保存（A-06。F-12）。空は null で送る。成功なら true（失敗はスナックバー） */
   saveDoctorMemo: (memo: string) => Promise<boolean>;
   /** 指定の月（YYYY-MM）の、行動が1件以上ある日の一覧（R-08。F-13 のコピー元の候補） */
@@ -345,7 +345,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const confirmWeek = useCallback(
-    async (startDate: string, notes: { weekly_goal: string | null; weekly_reflection: string }): Promise<string | null> => {
+    async (startDate: string, notes: { weekly_goal: string | null; weekly_reflection: string }, onConfirmed?: () => void): Promise<string | null> => {
       const start = startOf(startDate);
       await chain.current; // それまでの保存が終わってから確定する
       try {
@@ -364,6 +364,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         }
         return null;
       }
+      onConfirmed?.(); // 確定は済んだ。メッセージの取得中の表示を、呼び出し側が出せるようにする
       try {
         const r = await apiFetch<{ data: Encouragement }>(`/api/v1/weeks/${start}/encouragement`, { method: "POST" });
         return r.data.message;
