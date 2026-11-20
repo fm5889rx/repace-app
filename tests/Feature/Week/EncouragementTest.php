@@ -261,6 +261,29 @@ class EncouragementTest extends TestCase
         Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $m, array $ctx): bool => ($ctx['http_status'] ?? null) === 404 && ($ctx['google_status'] ?? null) === 'NOT_FOUND');
     }
 
+    public function test_思考の設定が400で拒否されたら_外して再送し_a_iの文を返す(): void
+    {
+        Http::fake(['*' => Http::sequence()
+            ->push(['error' => ['status' => 'INVALID_ARGUMENT', 'message' => 'thinking not supported']], 400)
+            ->push(['candidates' => [['content' => ['parts' => [['text' => 'おつかれさまでした。']]]]]], 200)]);
+
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'ai');
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $r): bool => ! isset($r->data()['generationConfig']['thinkingConfig']));
+    }
+
+    public function test_再送しても400ならエラーの説明文をログに残して定型文にする(): void
+    {
+        Log::spy();
+        Http::fake(['*' => Http::response(['error' => ['status' => 'INVALID_ARGUMENT', 'message' => 'API key not valid']], 400)]);
+
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
+
+        Http::assertSentCount(2);
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $m, array $ctx): bool => ($ctx['google_message'] ?? null) === 'API key not valid');
+    }
+
     public function test_未ログインは401(): void
     {
         auth('web')->logout();

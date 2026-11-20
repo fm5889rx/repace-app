@@ -6,6 +6,7 @@ namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\Client\StrayRequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -65,24 +66,18 @@ class EncouragementService
     private function ask(string $key, array $stats): ?string
     {
         $cfg = config('repace.encouragement');
-        $response = Http::withHeaders(['x-goog-api-key' => $key])
-            ->timeout((int) $cfg['timeout'])
-            ->acceptJson()
-            ->asJson()
-            ->post("{$cfg['endpoint']}/{$cfg['model']}:generateContent", [
-                'contents' => [['parts' => [['text' => $this->prompt($stats)]]]],
-                'generationConfig' => [
-                    'maxOutputTokens' => 200,
-                    'temperature' => 0.7,
-                    'thinkingConfig' => ['thinkingBudget' => 0],
-                ],
-            ]);
+        $response = $this->post($key, $cfg, $stats, true);
+        if ($response->status() === 400) {
+            // 思考の設定（thinkingBudget）を受け付けないモデルがあるので、外してもう一度だけ送る
+            $response = $this->post($key, $cfg, $stats, false);
+        }
 
         if (! $response->successful()) {
             // 原因の切り分け用に、HTTP の状態と Google のエラー区分だけを残す（数値・生成文は残さない）
             Log::warning('労いメッセージの生成が拒否されました。定型文に切り替えます。', [
                 'http_status' => $response->status(),
                 'google_status' => $response->json('error.status'),
+                'google_message' => mb_substr((string) $response->json('error.message'), 0, 200),
                 'model' => $cfg['model'],
             ]);
 
@@ -111,6 +106,29 @@ class EncouragementService
         }
 
         return $message;
+    }
+
+    /**
+     * Gemini API へ1回送る。$withThinking が true なら、思考を切る設定（thinkingBudget: 0）を付ける。
+     *
+     * @param  array<string, mixed>  $cfg
+     * @param  array{recorded_days: int, avg_sleep_hours: ?float, avg_morning_mood: ?int, avg_fatigue: ?int}  $stats
+     */
+    private function post(string $key, array $cfg, array $stats, bool $withThinking): Response
+    {
+        $generation = ['maxOutputTokens' => 200, 'temperature' => 0.7];
+        if ($withThinking) {
+            $generation['thinkingConfig'] = ['thinkingBudget' => 0];
+        }
+
+        return Http::withHeaders(['x-goog-api-key' => $key])
+            ->timeout((int) $cfg['timeout'])
+            ->acceptJson()
+            ->asJson()
+            ->post("{$cfg['endpoint']}/{$cfg['model']}:generateContent", [
+                'contents' => [['parts' => [['text' => $this->prompt($stats)]]]],
+                'generationConfig' => $generation,
+            ]);
     }
 
     /**
