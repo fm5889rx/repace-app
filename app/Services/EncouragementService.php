@@ -75,9 +75,12 @@ class EncouragementService
     {
         $cfg = config('repace.encouragement');
         $response = $this->post($key, $cfg, $stats, true);
-        if ($response->status() === 400) {
-            // 思考の設定（thinkingBudget）を受け付けないモデルがあるので、外してもう一度だけ送る
+        if ($response->status() === 400 && $this->thinkingConfig((string) $cfg['model']) !== null) {
+            // 思考の設定を受け付けないモデルがあるので、外してもう一度だけ送る
             $response = $this->post($key, $cfg, $stats, false);
+        } elseif ($response->status() === 503) {
+            // モデルの一時的な混雑（高い需要）。数秒で空くことが多いので、同じ内容でもう一度だけ送る
+            $response = $this->post($key, $cfg, $stats, true);
         }
 
         if (! $response->successful()) {
@@ -117,7 +120,23 @@ class EncouragementService
     }
 
     /**
-     * Gemini API へ1回送る。$withThinking が true なら、思考を切る設定（thinkingBudget: 0）を付ける。
+     * 考える量を最小にする設定（速さのため）。書き方はモデルの世代で違う: 2.5 系は thinkingBudget=0、
+     * 3 系は thinkingLevel=minimal（3 系に thinkingBudget=0 を送ると 400 で拒否される。実機で確認）。
+     * 上記以外のモデルには付けない。
+     *
+     * @return array<string, int|string>|null
+     */
+    private function thinkingConfig(string $model): ?array
+    {
+        return match (true) {
+            str_starts_with($model, 'gemini-2.5') => ['thinkingBudget' => 0],
+            str_starts_with($model, 'gemini-3') => ['thinkingLevel' => 'minimal'],
+            default => null,
+        };
+    }
+
+    /**
+     * Gemini API へ1回送る。$withThinking が true なら、モデルに合わせた「考える量を最小にする」設定を付ける。
      *
      * @param  array<string, mixed>  $cfg
      * @param  array{recorded_days: int, avg_sleep_hours: ?float, avg_morning_mood: ?int, avg_fatigue: ?int}  $stats
@@ -125,8 +144,9 @@ class EncouragementService
     private function post(string $key, array $cfg, array $stats, bool $withThinking): Response
     {
         $generation = ['maxOutputTokens' => 200, 'temperature' => 0.7];
-        if ($withThinking) {
-            $generation['thinkingConfig'] = ['thinkingBudget' => 0];
+        $thinking = $withThinking ? $this->thinkingConfig((string) $cfg['model']) : null;
+        if ($thinking !== null) {
+            $generation['thinkingConfig'] = $thinking;
         }
 
         return Http::withHeaders(['x-goog-api-key' => $key])
@@ -158,7 +178,7 @@ class EncouragementService
         }
 
         return 'あなたは、おだやかな聞き役です。次の数値だけを根拠に、日本語の敬体で、'.self::MAX_LENGTH.'文字以内の労いの文を1つだけ書いてください。'
-            ."数値を「良い・悪い」と評価しない、助言・診断・他との比較・命令・質問をしない、数値にない事実を足さない、改行しない、という条件を守ってください。\n"
+            ."数値を「良い・悪い」と評価しない、助言・診断・他との比較・命令・質問をしない、数値にない事実を足さない、改行しない、という条件を守ってください。「〜してください」「頑張って」「〜しましょう」のような、依頼・励ましの言い方も使わないでください。数値を並べるだけの文にせず、「おつかれさまでした」と受け止める文にしてください。\n"
             .implode("\n", $lines);
     }
 
