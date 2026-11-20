@@ -34,7 +34,7 @@ interface Props {
 
 export function MobileApp({ date, setDate }: Props) {
   const router = useRouter();
-  const { logout } = useAppStore();
+  const { logout, loadWeek } = useAppStore();
   const nav = useWeekNav(date);
   const { week } = nav;
   const day = week.days.find((d) => d.date === date) ?? week.days[0];
@@ -107,14 +107,16 @@ export function MobileApp({ date, setDate }: Props) {
     if (i > 0) return guard(() => goDate(week.days[i - 1].date, "prev"));
     guard(() => goDate(addDays(week.start_date, -1), "prev"));
   };
-  /** 次の週の表示する日: 今日を含む週なら今日、それ以外はその週の最初の日。 */
-  const weekFirstOrToday = (start: string) =>
-    start <= nav.today && nav.today <= addDays(start, 6) ? nav.today : start;
+  /** 次の週の表示する日: 今日を含む週なら今日、それ以外はその週の最初の日。週の終わりは、サーバーが返す実際の範囲で見る（短い週があるため）。 */
   const nextWeek = () => {
     if (!nav.canNextWeek) return doBounce("week");
-    guard(() => goDate(weekFirstOrToday(nav.nextWeekDate), "next"));
+    guard(() => {
+      void loadWeek(nav.nextWeekDate)
+        .then((w) => goDate(w.start_date <= nav.today && nav.today <= w.end_date ? nav.today : w.start_date, "next"))
+        .catch(() => goDate(nav.nextWeekDate, "next"));
+    });
   };
-  const prevWeek = () => guard(() => goDate(nav.prevWeekDate, "prev"));
+  const prevWeek = () => guard(() => { void nav.prevWeekStart().then((d) => goDate(d, "prev")); });
 
   // ---- スワイプ（日: 画面中央、週: 週表示エリア） ----
   const touch = useRef<{ x: number; y: number; ok: boolean } | null>(null);

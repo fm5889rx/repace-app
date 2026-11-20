@@ -59,7 +59,7 @@ export function DesktopApp({ date, setDate }: Props) {
     <div className="flex h-dvh flex-col bg-paper">
       {/* 上の帯（ツールバー） */}
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
-        <button type="button" aria-label="前の週" onClick={() => goWeek(nav.prevWeekDate)} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50">‹</button>
+        <button type="button" aria-label="前の週" onClick={() => guard(() => { void nav.prevWeekStart().then(setDate); })} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50">‹</button>
         <button type="button" onClick={() => setCalendar(true)} aria-label="週を選ぶ（カレンダー）" className="min-h-9 rounded-lg border border-brand-200 bg-brand-50 px-5 text-sm font-bold">
           {mdWithWeekday(week.start_date)} 〜 {mdWithWeekday(week.end_date)}
         </button>

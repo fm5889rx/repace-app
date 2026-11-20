@@ -86,7 +86,7 @@ export function PreviewScreen() {
       <div className="rp-no-print sticky top-0 z-30 border-b border-line bg-surface">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
           <Link href={`/?date=${week.start_date}`} className="flex min-h-11 items-center rounded-lg border border-gray-400 px-3 text-sm hover:bg-brand-50">‹ 戻る<span className="hidden md:inline">（記録へ）</span></Link>
-          <button type="button" aria-label="前の週" onClick={() => goWeek(nav.prevWeekDate)} className="min-h-11 min-w-11 rounded-lg border border-gray-400 text-lg hover:bg-brand-50">‹</button>
+          <button type="button" aria-label="前の週" onClick={() => { void nav.prevWeekStart().then(goWeek); }} className="min-h-11 min-w-11 rounded-lg border border-gray-400 text-lg hover:bg-brand-50">‹</button>
           <button type="button" aria-label="週を選ぶ（カレンダー）" onClick={() => setCalendar(true)} className="min-h-11 rounded-lg border border-brand-200 bg-brand-50 px-3 text-sm font-bold">
             <span className="hidden md:inline">{mdWithWeekday(week.start_date)} 〜 {mdWithWeekday(week.end_date)}</span>
             <span className="md:hidden">{md(week.start_date)}〜{md(week.end_date)}</span>
