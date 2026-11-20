@@ -296,6 +296,25 @@ class EncouragementTest extends TestCase
             && ! str_contains(json_encode($ctx, JSON_UNESCAPED_UNICODE), 'test-key'));
     }
 
+    public function test_確認コマンドは_キー未設定なら失敗して通信しない(): void
+    {
+        config(['repace.encouragement.api_key' => '']);
+
+        $this->artisan('encouragement:check')->expectsOutputToContain('未設定')->assertFailed();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_確認コマンドは_a_iの文が取れれば成功し_キーの値を表示しない(): void
+    {
+        $this->gemini('おつかれさまでした。');
+
+        $this->artisan('encouragement:check --model=gemini-x --timeout=5')
+            ->expectsOutputToContain('source: ai')
+            ->doesntExpectOutputToContain('test-key')
+            ->assertSuccessful();
+    }
+
     public function test_未ログインは401(): void
     {
         auth('web')->logout();
