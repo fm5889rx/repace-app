@@ -242,6 +242,25 @@ class EncouragementTest extends TestCase
         Log::shouldNotHaveReceived('warning');
     }
 
+    public function test_検査で捨てた理由だけをログに残し_生成文は残さない(): void
+    {
+        Log::spy();
+        $this->gemini('ゆっくり休んでください。秘密の生成文');
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $m, array $ctx): bool => ($ctx['reason'] ?? null) === 'forbidden_word' && ! str_contains(json_encode($ctx, JSON_UNESCAPED_UNICODE), '秘密'));
+
+    }
+
+    public function test_googleに拒否された状態だけをログに残す(): void
+    {
+        Log::spy();
+        Http::fake(['*' => Http::response(['error' => ['status' => 'NOT_FOUND']], 404)]);
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $m, array $ctx): bool => ($ctx['http_status'] ?? null) === 404 && ($ctx['google_status'] ?? null) === 'NOT_FOUND');
+    }
+
     public function test_未ログインは401(): void
     {
         auth('web')->logout();
