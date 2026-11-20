@@ -79,12 +79,38 @@ class EncouragementService
             ]);
 
         if (! $response->successful()) {
+            // 原因の切り分け用に、HTTP の状態と Google のエラー区分だけを残す（数値・生成文は残さない）
+            Log::warning('労いメッセージの生成が拒否されました。定型文に切り替えます。', [
+                'http_status' => $response->status(),
+                'google_status' => $response->json('error.status'),
+                'model' => $cfg['model'],
+            ]);
+
             return null;
         }
 
         $text = $response->json('candidates.0.content.parts.0.text');
+        if (! is_string($text)) {
+            Log::warning('労いメッセージの生成結果に本文がありませんでした。定型文に切り替えます。', [
+                'reason' => 'no_text',
+                'finish_reason' => $response->json('candidates.0.finishReason'),
+                'block_reason' => $response->json('promptFeedback.blockReason'),
+                'model' => $cfg['model'],
+            ]);
 
-        return is_string($text) ? $this->validated($text) : null;
+            return null;
+        }
+
+        $message = $this->validated($text);
+        if ($message === null) {
+            // 捨てた理由の区分だけを残す（生成した文そのものは残さない）
+            Log::warning('労いメッセージの生成文が検査に通りませんでした。定型文に切り替えます。', [
+                'reason' => $this->rejectReason($text),
+                'model' => $cfg['model'],
+            ]);
+        }
+
+        return $message;
     }
 
     /**
@@ -108,6 +134,22 @@ class EncouragementService
         return 'あなたは、おだやかな聞き役です。次の数値だけを根拠に、日本語の敬体で、'.self::MAX_LENGTH.'文字以内の労いの文を1つだけ書いてください。'
             ."数値を「良い・悪い」と評価しない、助言・診断・他との比較・命令・質問をしない、数値にない事実を足さない、改行しない、という条件を守ってください。\n"
             .implode("\n", $lines);
+    }
+
+    /**
+     * 検査に通らない理由の区分を返す（empty / too_long / newline / forbidden_word。通るなら ok）。
+     */
+    private function rejectReason(string $text): string
+    {
+        $text = trim($text);
+
+        return match (true) {
+            $text === '' => 'empty',
+            mb_strlen($text) > self::MAX_LENGTH => 'too_long',
+            preg_match('/[\r\n]/', $text) === 1 => 'newline',
+            collect(self::FORBIDDEN)->contains(fn (string $w): bool => str_contains($text, $w)) => 'forbidden_word',
+            default => 'ok',
+        };
     }
 
     /**
