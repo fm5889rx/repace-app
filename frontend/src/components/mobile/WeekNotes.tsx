@@ -14,6 +14,7 @@ import type { WeekData } from "@/types/api";
 import { useAppStore } from "@/store/AppStore";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EncouragementDialog } from "@/components/common/EncouragementDialog";
+import { useCheer } from "@/components/common/useCheer";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
 import { md } from "@/lib/date";
@@ -28,7 +29,7 @@ export function WeekNotes({ week, today }: Props) {
   const [goal, setGoal] = useState(week.weekly_goal ?? "");
   const [reflection, setReflection] = useState(week.weekly_reflection ?? "");
   const [asking, setAsking] = useState(false);
-  const [cheer, setCheer] = useState<string | null>(null);
+  const cheer = useCheer();
 
   const locked = week.is_confirmed;
   const atEnd = today >= week.end_date;
@@ -111,13 +112,11 @@ export function WeekNotes({ week, today }: Props) {
         onConfirm={() => {
           setAsking(false);
           // 所感も一緒に送って確定（R-07）し、続けて労いメッセージ（R-09）を取る
-          void confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }).then((msg) => {
-            if (msg !== null) setCheer(msg);
-          });
+          cheer.run((onConfirmed) => confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }, onConfirmed));
         }}
         onCancel={() => setAsking(false)}
       />
-      <EncouragementDialog message={cheer} onClose={() => setCheer(null)} />
+      <EncouragementDialog message={cheer.message} waiting={cheer.waiting} onClose={cheer.close} />
     </section>
   );
 }
