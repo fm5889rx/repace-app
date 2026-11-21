@@ -40,3 +40,6 @@ RePace_*.pdf
 # モニターへの依頼書・フィードバックシート（氏名・報酬など個人情報を含むため、Git に入れない。手元のファイルだけで管理する）
 docs/RePace_monitor_request.md
 docs/RePace_feedback_sheet.md
+
+# Office の編集中ロックファイル
+~$*
