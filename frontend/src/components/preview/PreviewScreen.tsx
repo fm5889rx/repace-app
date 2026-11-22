@@ -64,6 +64,14 @@ export function PreviewScreen() {
       window.removeEventListener("focus", onVisible);
     };
   }, [refreshUser]);
+  // Android の端末では、印刷（縦の用紙）のとき記録表を回して収める（globals.css の data-android）
+  useEffect(() => {
+    if (!/Android/i.test(navigator.userAgent)) return;
+    document.documentElement.dataset.android = "1";
+    return () => {
+      delete document.documentElement.dataset.android;
+    };
+  }, []);
   const [fitRef, fitScale] = useFitScale(true, 0.2, 1.6, 36); // 36px: 下の注意書きの分
   const [fitMobileRef, fitMobileScale] = useFitScale(false);
   const sig = useMemo(() => signature(week), [week]);

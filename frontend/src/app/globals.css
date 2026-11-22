@@ -129,3 +129,28 @@ body {
     }
   }
 }
+
+/*
+ * Android の Chrome も、@page の size（横向き）を使わず、選んだ用紙（A4 縦）で印刷する（Ver.1.0.34）。
+ * 横向きの記録表が、縦の紙の上半分に小さく出て、さらに高さ（100vh）が余白で溢れて 2 ページになっていた。
+ * iPhone と同じく、縦の紙のときだけ、記録表を 90 度回して、縦の紙に収める（iOS は上のブロック）。
+ * 対象は Android の端末だけ（PC の Chrome は、ヘッドレスの印刷で、横向きでも portrait に当てはまることがあるため、
+ * html の data-android 属性で絞る。属性は PreviewScreen が付ける）。
+ * 寸法は vh を使わず、mm で決める（余白で印刷できる範囲が狭くなっても、溢れて 2 ページにならない）。
+ * 回すのは記録表（.rp-print-root）だけで、外側（.rp-print-page）は縦の紙の大きさの枠にして、はみ出しを隠す
+ * （枠ごと回すと、回す前の横幅が文書の幅に数えられ、全体が縮小される）。
+ * 記録表（幅 277u × 高さ 194u）を回すと、縦の紙の中で 155 × 222mm（--u = 0.8mm）。A4（210 × 297mm）の余白が
+ * 27mm（左右）・37mm（上下）まで広くても収まる。
+ */
+@media print and (orientation: portrait) {
+  html[data-android] { --u: 0.8mm; }
+  html[data-android], html[data-android] body { width: calc(var(--u) * 194) !important; height: calc(var(--u) * 277) !important; }
+  html[data-android] .rp-print-page {
+    position: relative !important; width: calc(var(--u) * 194) !important; height: calc(var(--u) * 277) !important;
+    padding: 0 !important; overflow: hidden !important;
+  }
+  html[data-android] .rp-print-root {
+    position: absolute !important; top: 0 !important; left: calc(var(--u) * 194) !important;
+    transform-origin: top left !important; transform: rotate(90deg) !important;
+  }
+}
