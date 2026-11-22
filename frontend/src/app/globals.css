@@ -142,14 +142,19 @@ body {
  * 回すのは記録表（.rp-print-root）だけで、外側（.rp-print-page）は縦の紙の大きさの枠にして、はみ出しを隠す
  * （枠ごと回すと、回す前の横幅が文書の幅に数えられ、全体が縮小される）。
  * 記録表（幅 277u × 高さ 194u）を回すと、縦の紙の中で 幅 194u × 高さ 277u。--u = 紙の幅 / 215 なので、
- * 幅は紙の 90%、高さは紙の高さ（幅の 1.414 倍）の 91%。
+ * 幅は紙の 90%、高さは紙の高さ（幅の 1.414 倍）の 91%。紙の中央に置く（Ver.1.0.38）。
  */
 @media print and (orientation: portrait) {
   html[data-android] { --u: calc(100vw / 215); }
-  html[data-android], html[data-android] body { width: calc(var(--u) * 194) !important; height: calc(var(--u) * 277) !important; }
+  /* 外側（html・body）は、中央に置いた記録表の右端・下端まで（紙の寸法より小さいので、2 ページにならない） */
+  html[data-android], html[data-android] body {
+    width: calc((100vw + var(--u) * 194) / 2) !important; height: calc((min(100vh, 141.4vw) + var(--u) * 277) / 2) !important;
+  }
   html[data-android] .rp-print-page {
     position: relative !important; width: calc(var(--u) * 194) !important; height: calc(var(--u) * 277) !important;
     padding: 0 !important; overflow: hidden !important;
+    /* 縦の紙の中央に置く。高さは、A4 の比率（141.4vw）と 100vh の小さい方（実機で、vw・vh が紙の幅・高さと一致することを確認済み。相対位置なので、ページ数は増えない） */
+    left: calc((100vw - var(--u) * 194) / 2) !important; top: calc((min(100vh, 141.4vw) - var(--u) * 277) / 2) !important;
   }
   html[data-android] .rp-print-root {
     position: absolute !important; top: 0 !important; left: calc(var(--u) * 194) !important;
