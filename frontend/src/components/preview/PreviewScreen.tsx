@@ -68,8 +68,15 @@ export function PreviewScreen() {
   useEffect(() => {
     if (!/Android/i.test(navigator.userAgent)) return;
     document.documentElement.dataset.android = "1";
+    // Android の Chrome は、ページの割り付けに @page の向き（横）を使い、それを縦の紙に載せる。
+    // 横向きのページの高さは縦の紙の半分なので、回した記録表が半分で切れて 2 ページになる。
+    // Android の端末のときだけ、@page も縦向きにする（globals.css の @page 横向きより後に置いて上書き）
+    const style = document.createElement("style");
+    style.textContent = "@page { size: A4 portrait; margin: 0; }";
+    document.head.appendChild(style);
     return () => {
       delete document.documentElement.dataset.android;
+      style.remove();
     };
   }, []);
   const [fitRef, fitScale] = useFitScale(true, 0.2, 1.6, 36); // 36px: 下の注意書きの分
