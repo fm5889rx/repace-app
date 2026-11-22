@@ -28,6 +28,8 @@ import { Checking } from "@/components/auth/AuthParts";
 import { useWeekLoad, weekLoadScreen } from "@/components/common/WeekGate";
 import { FittedSheet, signature } from "@/components/sheet/FittedSheet";
 import { ActivationModal } from "./ActivationModal";
+import { usePinchZoom } from "./usePinchZoom";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Snackbar } from "@/components/common/Snackbar";
 import { addDays, md, mdWithWeekday } from "@/lib/date";
 import { markFromPreview } from "@/lib/fromPreview";
@@ -35,11 +37,13 @@ import { markFromPreview } from "@/lib/fromPreview";
 export function PreviewScreen() {
   const { allowed, user } = useRequireAuth();
   const params = useSearchParams();
-  const { today, refreshUser } = useAppStore();
+  const { today, refreshUser, notify } = useAppStore();
   const [picked, setPicked] = useState<string | null>(null);
   const [calendar, setCalendar] = useState(false);
   const [activating, setActivating] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [needSafari, setNeedSafari] = useState(false);
+  const pinch = usePinchZoom(zoom, setZoom);
   const q = params.get("date");
   const date = picked ?? (q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : today);
   const target = date > addDays(today, 7) ? today : date;
@@ -75,6 +79,11 @@ export function PreviewScreen() {
       setActivating(true);
       return;
     }
+    // iPhone のホーム画面のアプリ（全画面表示）では、印刷を呼び出せない。Safari で開くよう案内する
+    if ((navigator as Navigator & { standalone?: boolean }).standalone === true) {
+      setNeedSafari(true);
+      return;
+    }
     const prev = document.title;
     document.title = `RePace_${week.start_date}_週`;
     window.print();
@@ -82,7 +91,7 @@ export function PreviewScreen() {
   };
 
   return (
-    <div className="rp-print-page flex min-h-dvh flex-col bg-gray-200">
+    <div className="rp-print-page flex min-h-dvh touch-pan-x touch-pan-y flex-col bg-gray-200">
       {/* 上の帯（印刷されない） */}
       <div className="rp-no-print sticky top-0 z-30 border-b border-line bg-surface">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
@@ -121,7 +130,7 @@ export function PreviewScreen() {
           </div>
           {/* スマホ: 幅に合わせて縮小。ズームボタンとピンチで拡大 */}
           <div className="rp-print-frame flex flex-1 flex-col md:hidden">
-            <div ref={fitMobileRef} className="rp-print-frame overflow-auto p-2" style={{ maxHeight: "calc(100dvh - 190px)" }}>
+            <div ref={fitMobileRef} {...pinch} className="rp-print-frame overflow-auto p-2" style={{ maxHeight: "calc(100dvh - 190px)" }}>
               <div style={{ width: SHEET_W_PX * fitMobileScale * zoom, height: SHEET_H_PX * fitMobileScale * zoom }} className="rp-print-wrap shrink-0 shadow-lg">
                 <div className="rp-print-root origin-top-left" style={{ transform: `scale(${fitMobileScale * zoom})`, width: `${277 * PX_PER_MM}px` }}>
                   <FittedSheet key={`m-${sig}`} week={week} watermark={!premium} />
@@ -141,6 +150,18 @@ export function PreviewScreen() {
           </p>
       </>
 
+      <ConfirmDialog
+        open={needSafari}
+        title="Safari で開いてください"
+        message="ホーム画面のアプリでは、印刷（PDF として保存）を使えません（iPhone の仕様です）。Safari でこのページを開いて、印刷してください。Safari では、もう一度ログインが必要です。"
+        confirmLabel="このページの URL をコピー"
+        cancelLabel="閉じる"
+        onConfirm={() => {
+          setNeedSafari(false);
+          void navigator.clipboard?.writeText(window.location.href).then(() => notify("URL をコピーしました。Safari に貼り付けて開いてください")).catch(() => notify("コピーできませんでした", "error"));
+        }}
+        onCancel={() => setNeedSafari(false)}
+      />
       <ActivationModal open={activating} onClose={() => setActivating(false)} />
       <Snackbar />
       <CalendarModal
