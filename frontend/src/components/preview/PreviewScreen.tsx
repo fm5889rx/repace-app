@@ -29,6 +29,7 @@ import { useWeekLoad, weekLoadScreen } from "@/components/common/WeekGate";
 import { FittedSheet, signature } from "@/components/sheet/FittedSheet";
 import { ActivationModal } from "./ActivationModal";
 import { usePinchZoom } from "./usePinchZoom";
+import { PrintProbe } from "./PrintProbe";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Snackbar } from "@/components/common/Snackbar";
 import { addDays, md, mdWithWeekday } from "@/lib/date";
@@ -178,6 +179,7 @@ export function PreviewScreen() {
         }}
         onCancel={() => setNeedSafari(false)}
       />
+      {params.get("printdebug") === "1" && <PrintProbe />}
       <ActivationModal open={activating} onClose={() => setActivating(false)} />
       <Snackbar />
       <CalendarModal
