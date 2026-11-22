@@ -138,6 +138,7 @@ export function PreviewScreen() {
               </div>
             </div>
             <p className="rp-no-print px-3 pt-1 text-center text-xs text-muted">紙1枚の全体（横幅にぴったり）。ピンチやボタンで拡大できます。</p>
+            <p className="rp-no-print px-3 pt-1 text-center text-xs text-muted">iPhone で PDF に保存するには、印刷の画面で、プレビューを2本指で広げてから、共有ボタンの「ファイルに保存」を選びます。</p>
             <p className="rp-no-print px-3 pt-1 text-center text-xs text-muted">iPhone の Safari で、2回目の印刷のときに「自動的に印刷することは禁止されています」と出たら、「許可」を押してください（Safari の仕様です）。</p>
             <div className="rp-no-print fixed bottom-4 right-3 z-30 flex gap-2">
               {[{ l: "−", f: () => setZoom((z) => Math.max(1, z - 0.5)), a: "縮小" }, { l: "＋", f: () => setZoom((z) => Math.min(4, z + 0.5)), a: "拡大" }, { l: "全体", f: () => setZoom(1), a: "全体表示に戻す" }].map((b) => (
