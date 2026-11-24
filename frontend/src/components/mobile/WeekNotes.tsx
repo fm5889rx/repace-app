@@ -18,6 +18,7 @@ import { useCheer } from "@/components/common/useCheer";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
 import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
 import { md } from "@/lib/date";
+import { confirmOnEnter } from "@/lib/enterConfirm";
 
 interface Props {
   week: WeekData;
@@ -59,6 +60,7 @@ export function WeekNotes({ week, today }: Props) {
           value={goal}
           disabled={locked}
           onChange={(e) => setGoal(e.target.value)}
+          onKeyDown={confirmOnEnter}
           onBlur={() => commit({ weekly_goal: goal === "" ? null : goal }, goal, GOAL_LIMIT)}
           className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base disabled:bg-gray-100"
         />

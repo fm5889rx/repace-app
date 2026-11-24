@@ -5,10 +5,12 @@
  * 文字数に応じて枠線の色が変わる入力欄（食事・日記。PC・スマホ共通。F-04 の 2.2）。
  * - フォーカスがあるとき、枠線の色だけを、上限に対する割合に応じて滑らかに変える（緑→黄→赤）。
  * - 上限を超えても入力はロックしない。超えた文字だけを赤字にする（textarea の背後に同じ文字を重ねて描く）。
+ * - 1 行の欄（multiline でない）は、Enter キーで確定して保存する（日本語の変換中は除く。Q-128）。
  * - 色だけに頼らず、残り文字数・超過の数字とメッセージは、呼び出し側が併記する。
  */
 import { useEffect, useRef, useState } from "react";
 import { borderColorFor, countChars } from "@/lib/chars";
+import { confirmOnEnter } from "@/lib/enterConfirm";
 
 interface Props {
   value: string;
@@ -64,7 +66,8 @@ export function LimitedField({
         aria-label={ariaLabel}
         onChange={(e) => onChange(multiline ? e.target.value : e.target.value.replace(/\n/g, ""))}
         onKeyDown={(e) => {
-          if (!multiline && e.key === "Enter") e.preventDefault();
+          // 1 行の欄では、Enter（日本語の変換中を除く）で確定して保存する（Q-128）。複数行の欄は改行のまま
+          if (!multiline) confirmOnEnter(e);
         }}
         onFocus={() => setFocused(true)}
         onBlur={() => {

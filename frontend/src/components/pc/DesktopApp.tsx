@@ -32,6 +32,7 @@ import { FittedSheet } from "@/components/sheet/FittedSheet";
 import { DayPanel } from "./DayPanel";
 import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
 import { md, mdWithWeekday } from "@/lib/date";
+import { confirmOnEnter } from "@/lib/enterConfirm";
 import { defaultEnd, defaultStart, sortSegments, toTime } from "@/lib/time";
 
 interface Props {
@@ -188,6 +189,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                       value={goal}
                       disabled={locked}
                       onChange={(e) => setGoal(e.target.value)}
+                      onKeyDown={confirmOnEnter}
                       onBlur={() => { if (countChars(goal) <= GOAL_LIMIT) { if (saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal })) notify("保存しました"); } }}
                       className={`${noteInput} font-bold`}
                     />
