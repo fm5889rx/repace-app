@@ -59,11 +59,11 @@ export function DesktopApp({ date, setDate }: Props) {
     <div className="flex h-dvh flex-col bg-paper">
       {/* 上の帯（ツールバー） */}
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
-        <button type="button" aria-label="前の週" onClick={() => guard(() => { void nav.prevWeekStart().then(setDate); })} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50">‹</button>
+        <button type="button" aria-label="前の週" onClick={() => guard(() => { void nav.prevWeekStart().then((d) => setDate(nav.entryDate(d))); })} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50">‹</button>
         <button type="button" onClick={() => setCalendar(true)} aria-label="週を選ぶ（カレンダー）" className="min-h-9 rounded-lg border border-brand-200 bg-brand-50 px-5 text-sm font-bold">
           {mdWithWeekday(week.start_date)} 〜 {mdWithWeekday(week.end_date)}
         </button>
-        <button type="button" aria-label="次の週" disabled={!nav.canNextWeek} onClick={() => goWeek(nextStart)} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50 disabled:opacity-30">›</button>
+        <button type="button" aria-label="次の週" disabled={!nav.canNextWeek} onClick={() => goWeek(nav.entryDate(nextStart))} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50 disabled:opacity-30">›</button>
         {/* 週の表示ボタンと同じカレンダーを開く。幅が足りないときは省き、中央のユーザー名の幅を確保する */}
         <button type="button" onClick={() => setCalendar(true)} className="hidden min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:block">カレンダー</button>
         {week.is_confirmed && (
@@ -90,7 +90,7 @@ export function DesktopApp({ date, setDate }: Props) {
       <WeekWorkspace key={week.start_date} week={week} today={today} date={date} onUnsavedChange={onUnsavedChange} guard={guard} />
 
       <DoctorMemoModal open={memoOpen} onClose={() => setMemoOpen(false)} />
-      <CalendarModal open={calendar} selected={week.start_date} max={nav.maxDate} onSelect={(d) => { setCalendar(false); goWeek(d); }} onClose={() => setCalendar(false)} />
+      <CalendarModal open={calendar} selected={week.start_date} max={nav.maxDate} onSelect={(d) => { setCalendar(false); goWeek(nav.entryDate(d)); }} onClose={() => setCalendar(false)} />
       <ConfirmDialog
         open={pending !== null}
         title="入力した内容はまだ保存されていません。移動しますか？"

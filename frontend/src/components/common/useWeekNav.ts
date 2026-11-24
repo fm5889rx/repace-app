@@ -4,6 +4,7 @@
  * 【新規作成】frontend/src/components/common/useWeekNav.ts
  * 週・日の移動の共通ロジック（W-03・W-05・W-06）。
  * 今日（日本時間）を含む週の最終日より先へは進めない（未来の週へは進めない）。
+ * 週を移ったとき、その週が今日を含む週なら、週の開始日ではなく今日を選ぶ（entryDate。Ver.1.1.0・Q-121）。
  * 確定済みの過去の週へは、いつでも戻れる。
  * 週開始曜日を変えた直前の週は 7 日より短いので、「前の週・次の週」は、日付に 7 日を足し引きせず、
  * 今の週の終了日の翌日（次）と、前の週の開始日をサーバーに聞いて求める（短い週を飛ばさない。Ver.1.0.30）。
@@ -30,8 +31,11 @@ export function useWeekNav(date: string) {
         return lastDay; // 取れなかったときは、前の週の最終日へ移る（どの日でも、その週が表示される）
       }
     };
+    // 週を移ったときに最初に選ぶ日: 今日を含む週なら今日、それ以外は渡された日のまま
+    const entryDate = (d: string): string => (d >= todayStart && d <= maxDate ? today : d);
     return {
       week,
+      entryDate,
       today,
       maxDate,
       prevWeekStart,

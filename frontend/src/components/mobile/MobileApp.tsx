@@ -99,7 +99,7 @@ export function MobileApp({ date, setDate }: Props) {
   const nextDay = () => {
     const i = week.days.findIndex((d) => d.date === date);
     if (i < week.days.length - 1) return guard(() => goDate(week.days[i + 1].date, "next"));
-    if (nav.canNextWeek) return guard(() => goDate(nav.nextWeekDate, "next"));
+    if (nav.canNextWeek) return guard(() => goDate(nav.entryDate(nav.nextWeekDate), "next"));
     doBounce("day");
   };
   const prevDay = () => {
@@ -113,10 +113,10 @@ export function MobileApp({ date, setDate }: Props) {
     guard(() => {
       void loadWeek(nav.nextWeekDate)
         .then((w) => goDate(w.start_date <= nav.today && nav.today <= w.end_date ? nav.today : w.start_date, "next"))
-        .catch(() => goDate(nav.nextWeekDate, "next"));
+        .catch(() => goDate(nav.entryDate(nav.nextWeekDate), "next"));
     });
   };
-  const prevWeek = () => guard(() => { void nav.prevWeekStart().then((d) => goDate(d, "prev")); });
+  const prevWeek = () => guard(() => { void nav.prevWeekStart().then((d) => goDate(nav.entryDate(d), "prev")); });
 
   // ---- スワイプ（日: 画面中央、週: 週表示エリア） ----
   const touch = useRef<{ x: number; y: number; ok: boolean } | null>(null);
@@ -224,7 +224,7 @@ export function MobileApp({ date, setDate }: Props) {
         open={calendar}
         selected={date}
         max={nav.maxDate}
-        onSelect={(d) => { setCalendar(false); goDate(d, d >= date ? "next" : "prev"); }}
+        onSelect={(d) => { setCalendar(false); goDate(nav.entryDate(d), d >= date ? "next" : "prev"); }}
         onClose={() => setCalendar(false)}
       />
       <ConfirmDialog

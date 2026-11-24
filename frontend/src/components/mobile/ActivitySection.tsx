@@ -6,6 +6,7 @@
  * - 未入力の時間帯（隙間）に「＋」ボタン、最後尾に「行動を追加」ボタン。
  * - 「＋」・「行動を追加」・既存のカードのタップで、その位置のすぐ下にインラインフォームが開く（追加と編集は同じ）。
  * - フォームが開いている間は、親（MobileApp）が横スワイプと日の矢印を無効にする（onFormOpenChange）。
+ * - 時間帯は text-sm の太字・濃色・等幅数字、行動名は text-base にして読みやすくする（Ver.1.1.0・Q-120）。
  * - 睡眠は睡眠と分かる表示、強調は赤字・太字。重なる区間は開始が早い順に並べる（2段にはしない）。
  * - 確定済みの週では、カードをタップできない（読み取り専用）。
  */
@@ -105,7 +106,7 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
   const gapRow = (g: { start: number; end: number }) => (
     <div key={`gap-${g.start}`}>
       {!(editing?.kind === "add" && editing.anchor === `gap-${g.start}`) && (
-        <div className="flex min-h-11 items-center justify-between rounded-xl border border-dashed border-warm-200 bg-warm-50 px-3 text-xs text-muted">
+        <div className="flex min-h-11 items-center justify-between rounded-xl border border-dashed border-warm-200 bg-warm-50 px-3 text-sm font-semibold tabular-nums text-ink">
           <span>未入力 {toTime(g.start)}〜{toTime(g.end)}</span>
           {!readOnly && (
             <button
@@ -150,8 +151,8 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
                       s.is_highlight ? "border-red-200 bg-red-50" : s.is_sleep ? "border-brand-200 bg-brand-50" : "border-line bg-surface"
                     } ${readOnly ? "cursor-not-allowed" : ""}`}
                   >
-                    <div className={`text-xs ${s.is_highlight ? "font-bold text-red-700" : "text-muted"}`}>{s.start}〜{s.end}</div>
-                    <div className={`text-sm ${s.is_highlight ? "font-bold text-red-700" : ""}`}>
+                    <div className={`text-sm font-semibold tabular-nums ${s.is_highlight ? "font-bold text-red-700" : "text-brand-700"}`}>{s.start}〜{s.end}</div>
+                    <div className={`text-base ${s.is_highlight ? "font-bold text-red-700" : ""}`}>
                       {s.is_sleep && <span aria-hidden="true">🌙 </span>}
                       {s.content}
                       {s.is_highlight && <span className="ml-1 text-[10px]">（強調）</span>}
