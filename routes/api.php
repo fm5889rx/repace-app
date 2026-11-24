@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\CurrentUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Summary\SaveController as SaveSummaryController;
 use App\Http\Controllers\User\ActivateController;
@@ -43,6 +44,8 @@ Route::get('/health', HealthController::class)->name('health');
 Route::middleware(RejectAuthenticated::class)->group(function (): void {
     Route::post('/register', RegisterController::class)->name('register');
     Route::post('/login', LoginController::class)->name('login');
+    // A-07 パスワード再設定（メールアドレス・ユーザー名の一致が条件。メールごと・IP ごとに 1 分 5 回まで）
+    Route::post('/password/reset', ResetPasswordController::class)->middleware('throttle:password-reset')->name('password.reset');
 });
 
 // A-03 ログアウト・A-04 ユーザー情報（未ログインは 401）
