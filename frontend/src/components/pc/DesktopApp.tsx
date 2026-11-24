@@ -12,7 +12,7 @@
  * - 日パネル（右横）: 行の日付をクリックして開く。気分・疲労感・食事・日記を入力する。
  * - 下の帯（ステータスバー）: 左にメッセージ表示エリア（高さ固定）、右に「所感を保存してこの週を完成させる」ボタン。
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Segment, WeekData } from "@/types/api";
 import { useAppStore } from "@/store/AppStore";
@@ -42,7 +42,7 @@ interface Props {
 
 export function DesktopApp({ date, setDate }: Props) {
   const router = useRouter();
-  const { logout, today, user } = useAppStore();
+  const { logout, today, user, undo, canUndo, clearUndo } = useAppStore();
   const nav = useWeekNav(date);
   const { week } = nav;
   const [calendar, setCalendar] = useState(false);
@@ -50,6 +50,24 @@ export function DesktopApp({ date, setDate }: Props) {
   const [memoOpen, setMemoOpen] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
+
+  // 週を切り替えたら、元に戻す履歴を空にする（Q-115）
+  useEffect(() => { clearUndo(); }, [week.start_date, clearUndo]);
+
+  // Ctrl+Z（Mac は Cmd+Z）で、直前の保存を元に戻す。入力欄・選択ボックス・ダイアログが開いている間は、ブラウザ標準の動きを優先する
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input,textarea,select,[contenteditable=true],[contenteditable=\"\"]")) return;
+      if (document.querySelector("[role=dialog],[role=listbox]")) return;
+      if (!canUndo) return;
+      e.preventDefault();
+      undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, canUndo]);
 
   const guard = (a: () => void) => (unsaved ? setPending(() => a) : a());
   const goWeek = (d: string) => guard(() => setDate(d));
@@ -79,6 +97,16 @@ export function DesktopApp({ date, setDate }: Props) {
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={undo}
+            disabled={!canUndo}
+            aria-label="直前の操作を元に戻す"
+            title="直前の保存を元に戻す（Ctrl+Z）"
+            className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 disabled:opacity-30 xl:px-4"
+          >
+            ↶ 元に戻す
+          </button>
           <button type="button" onClick={() => guard(() => router.push(`/preview?date=${week.start_date}`))} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4">PDFプレビュー</button>
           <button type="button" onClick={() => setMemoOpen(true)} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4">診察メモ</button>
           <ManualLink className="inline-flex min-h-9 items-center rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4"><span aria-hidden="true">📖&nbsp;</span>使い方ガイド</ManualLink>
@@ -110,7 +138,7 @@ type Pop =
 
 /** 週ごとの作業領域（シート・日パネル・ステータスバー）。週が変わると作り直す（下書きを破棄）。 */
 function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: WeekData; today: string; date: string; onUnsavedChange: (u: boolean) => void; guard: (a: () => void) => void }) {
-  const { saveSegments, saveNotes, confirmWeek, notify, notifyLocked, snack, dismissSnack } = useAppStore();
+  const { saveSegments, saveNotes, confirmWeek, notify, notifySaved, notifyLocked, snack, dismissSnack, undo, undoRev } = useAppStore();
   const [fitRef, scale] = useFitScale(true, 0.6);
   const initialDay = week.days.some((d) => d.date === date) ? date : week.days[0].date;
   const [selected, setSelected] = useState<string>(initialDay);
@@ -217,7 +245,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         {/* 日パネル */}
         <aside aria-label="日の記録" className="w-[360px] shrink-0 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-sm">
           <LockedOverlay locked={locked}>
-            <DayPanel key={`${day.date}-${locked}`} day={day} isToday={day.date === today} readOnly={locked} onAddActivity={addFromPanel} copyDisabled={pop !== null} onUnsavedChange={onUnsavedChange} />
+            <DayPanel key={`${day.date}-${locked}-${undoRev}`} day={day} isToday={day.date === today} readOnly={locked} onAddActivity={addFromPanel} copyDisabled={pop !== null} onUnsavedChange={onUnsavedChange} />
           </LockedOverlay>
         </aside>
       </div>
@@ -228,6 +256,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           {snack ? (
             <span className={snack.kind === "error" ? "font-bold text-danger" : "text-ink"}>
               ● {snack.message}
+              {snack.undoable && <button type="button" onClick={undo} className="ml-3 rounded border border-brand-600 px-2 text-xs font-bold text-brand-700 hover:bg-brand-50">元に戻す</button>}
               {snack.kind === "error" && <button type="button" onClick={dismissSnack} className="ml-3 rounded border border-gray-400 px-2 text-xs">閉じる</button>}
             </span>
           ) : (
@@ -266,7 +295,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
               shortcutCount={8}
               initial={{ start: pop.start, end: pop.end, content: "", is_sleep: false, is_highlight: false }}
               daySegments={popDay.segments}
-              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notify("保存しました"); closePop(); }}
+              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notifySaved(); closePop(); }}
               onCancel={closePop}
               onDirtyChange={setPopDirty}
             />
@@ -280,7 +309,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
               editIndex={pop.index}
               initial={popDay.segments[pop.index]}
               daySegments={popDay.segments}
-              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notify("保存しました"); closePop(); }}
+              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notifySaved(); closePop(); }}
               onDelete={() => setDeleting(pop.index)}
               onCancel={closePop}
               onDirtyChange={setPopDirty}
@@ -298,7 +327,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         onConfirm={() => {
           if (deleting !== null && pop) {
             saveSegments(pop.date, popDay!.segments.filter((_, i) => i !== deleting));
-            notify("保存しました");
+            notifySaved();
           }
           setDeleting(null);
           closePop();

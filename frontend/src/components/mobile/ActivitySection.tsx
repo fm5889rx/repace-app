@@ -30,7 +30,7 @@ interface Props {
 type Editing = { kind: "add"; anchor: string; start: string } | { kind: "edit"; index: number } | null;
 
 export function ActivitySection({ date, segments, sleepHours, readOnly, onFormChange }: Props) {
-  const { saveSegments, notify, notifyLocked } = useAppStore();
+  const { saveSegments, notifySaved, notifyLocked } = useAppStore();
   const [open, setOpen] = useState(true);
   const [editing, setEditing] = useState<Editing>(null);
   const [dirty, setDirty] = useState(false);
@@ -68,7 +68,7 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
           key={`add-${key}`}
           mode="add"
           initial={{ start: s, end: defaultEnd(s), content: "", is_sleep: false, is_highlight: false }}
-          onSave={(next) => { if (saveSegments(date, next)) notify("保存しました"); changeEditing(null); }}
+          onSave={(next) => { if (saveSegments(date, next)) notifySaved(); changeEditing(null); }}
           {...shared}
         />
       );
@@ -80,7 +80,7 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
           mode="edit"
           editIndex={editing.index}
           initial={sorted[editing.index]}
-          onSave={(next) => { if (saveSegments(date, next)) notify("保存しました"); changeEditing(null); }}
+          onSave={(next) => { if (saveSegments(date, next)) notifySaved(); changeEditing(null); }}
           onDelete={() => setDeleting(editing.index)}
           {...shared}
         />
@@ -185,7 +185,7 @@ export function ActivitySection({ date, segments, sleepHours, readOnly, onFormCh
         onConfirm={() => {
           if (deleting !== null) {
             saveSegments(date, sorted.filter((_, i) => i !== deleting));
-            notify("保存しました");
+            notifySaved();
           }
           setDeleting(null);
           changeEditing(null);

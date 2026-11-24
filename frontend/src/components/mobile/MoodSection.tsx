@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function MoodSection({ date, summary, readOnly }: Props) {
-  const { saveSummary, notify } = useAppStore();
+  const { saveSummary, notifySaved } = useAppStore();
   const morningItems = useMemo<DrumItem<number | null>[]>(
     () => [{ value: null, label: "未入力" }, ...MOOD_VALUES.map((v) => ({ value: v, label: `${v}` }))],
     [],
@@ -32,7 +32,7 @@ export function MoodSection({ date, summary, readOnly }: Props) {
     [],
   );
   const save = (patch: Partial<DaySummary>) => {
-    if (saveSummary(date, patch)) notify("保存しました");
+    if (saveSummary(date, patch)) notifySaved();
   };
   const morning = summary?.morning_mood ?? null;
   const dayMood = summary?.day_mood ?? null;

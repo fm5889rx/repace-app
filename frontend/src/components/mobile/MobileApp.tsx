@@ -34,7 +34,7 @@ interface Props {
 
 export function MobileApp({ date, setDate }: Props) {
   const router = useRouter();
-  const { logout, loadWeek } = useAppStore();
+  const { logout, loadWeek, undo, canUndo, undoRev, clearUndo } = useAppStore();
   const nav = useWeekNav(date);
   const { week } = nav;
   const day = week.days.find((d) => d.date === date) ?? week.days[0];
@@ -69,6 +69,9 @@ export function MobileApp({ date, setDate }: Props) {
   );
   const onFormChange = useCallback((open: boolean, dirty: boolean) => patchFs({ open, dirty }), [patchFs]);
   const setTextOver = useCallback((over: boolean) => patchFs({ over }), [patchFs]);
+
+  // 表示する日が変わったら、元に戻す履歴を空にする（Q-115）
+  useEffect(() => { clearUndo(); }, [date, clearUndo]);
 
   // メニューの外をタップしたら閉じる
   useEffect(() => {
@@ -149,6 +152,15 @@ export function MobileApp({ date, setDate }: Props) {
             <VersionLabel />
             <button
               type="button"
+              aria-label="直前の操作を元に戻す"
+              disabled={!canUndo}
+              onClick={undo}
+              className="flex h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xl font-bold text-brand-700 hover:bg-brand-50 disabled:opacity-30"
+            >
+              <span aria-hidden="true">↶</span>
+            </button>
+            <button
+              type="button"
               aria-label="メニュー"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((o) => !o)}
@@ -211,7 +223,7 @@ export function MobileApp({ date, setDate }: Props) {
             readOnly={readOnly}
             onFormChange={onFormChange}
           />
-          <LockedOverlay locked={readOnly}><MealDiarySection date={date} summary={day.summary} readOnly={readOnly} onUnsavedChange={setTextOver} /></LockedOverlay>
+          <LockedOverlay locked={readOnly}><MealDiarySection key={undoRev} date={date} summary={day.summary} readOnly={readOnly} onUnsavedChange={setTextOver} /></LockedOverlay>
         </div>
         <WeekNotes key={`week-${week.start_date}`} week={week} today={nav.today} />
         <p className="px-4 pt-3 text-center text-xs text-muted">体調グラフは、PDFプレビュー（メニュー）で確認できます。</p>

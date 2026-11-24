@@ -28,7 +28,7 @@ const MEAL_ORDER: MealKey[] = ["breakfast", "lunch", "snack", "dinner", "alcohol
 const MEAL_LABEL: Record<MealKey, string> = { breakfast: "朝食", lunch: "昼食", snack: "間食", dinner: "夕食", alcohol: "飲酒" };
 
 export function MealDiarySection({ date, summary, readOnly, onUnsavedChange }: Props) {
-  const { saveSummary, notify } = useAppStore();
+  const { saveSummary, notifySaved } = useAppStore();
   const [meals, setMeals] = useState<Record<MealKey, string>>({
     breakfast: summary?.breakfast ?? "", lunch: summary?.lunch ?? "", snack: summary?.snack ?? "",
     dinner: summary?.dinner ?? "", alcohol: summary?.alcohol ?? "",
@@ -61,11 +61,11 @@ export function MealDiarySection({ date, summary, readOnly, onUnsavedChange }: P
 
   const commitMeal = (key: MealKey) => {
     if (mealOver > 0) return; // 上限を超えている間は保存しない
-    if (saveSummary(date, { [key]: meals[key] === "" ? null : meals[key] })) notify("保存しました");
+    if (saveSummary(date, { [key]: meals[key] === "" ? null : meals[key] })) notifySaved();
   };
   const commitDiary = () => {
     if (diaryOver > 0) return;
-    if (saveSummary(date, { diary: diary === "" ? null : diary })) notify("保存しました");
+    if (saveSummary(date, { diary: diary === "" ? null : diary })) notifySaved();
   };
 
   const mealField = (key: MealKey, nested = false) => (
