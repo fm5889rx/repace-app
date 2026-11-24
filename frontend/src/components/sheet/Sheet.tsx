@@ -104,10 +104,11 @@ function mealLines(days: DayData[]): { key: string; text: string }[] {
     const s = d.summary;
     if (!s) return;
     const parts: string[] = [];
-    if (s.breakfast) parts.push(`朝${s.breakfast}`);
-    if (s.lunch) parts.push(`昼${s.lunch}`);
-    if (s.snack) parts.push(`間${s.snack}`);
-    if (s.dinner) parts.push(`夜${s.dinner}`);
+    // 見出しと内容の間に半角「:」を入れる（「朝なし」が「朝」と「なし」に区切れるように。Q-127）
+    if (s.breakfast) parts.push(`朝:${s.breakfast}`);
+    if (s.lunch) parts.push(`昼:${s.lunch}`);
+    if (s.snack) parts.push(`間:${s.snack}`);
+    if (s.dinner) parts.push(`夜:${s.dinner}`);
     if (s.alcohol) parts.push(s.alcohol);
     if (parts.length) out.push({ key: d.date, text: `${md(d.date)} ${parts.join(" ")}` });
   });
