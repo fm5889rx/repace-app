@@ -381,6 +381,7 @@ function DayRow({ day, top, height, interactive, tone, tip }: { day: DayData; to
           const wMm = ((p.endMin - p.startMin) / 60) * (GRID_W / 24);
           const narrow = wMm < 6.5 && p.lane === "full";
           const hl = p.segment.is_highlight;
+          const edge = hl ? "#fecaca" : p.segment.is_sleep ? "var(--color-brand-200)" : "#d6d3d1";
           return (
             <button
               key={p.key}
@@ -420,9 +421,13 @@ function DayRow({ day, top, height, interactive, tone, tip }: { day: DayData; to
                       height: p.lane === "full" ? "calc(100% - 8px)" : "calc(50% - 3px)",
                       // W-06 のカードと同じ配色: 睡眠は淡いブルーグレー（brand-50）、ほかは白、強調は淡い赤
                       background: hl ? "#fef2f2" : p.segment.is_sleep ? "var(--color-brand-50)" : "#ffffff",
-                      borderColor: hl ? "#fecaca" : p.segment.is_sleep ? "var(--color-brand-200)" : "#d6d3d1",
+                      // 一括指定（borderColor）と個別指定（borderLeft）を混ぜると、再描画で枠の色が崩れることがあるので、辺ごとに指定する
+                      borderTopColor: edge,
+                      borderRightColor: edge,
+                      borderBottomColor: edge,
+                      borderLeftColor: hl ? "#ef4444" : edge,
                       // 強調は、淡い赤の背景＋赤のアクセント枠線（左端を太く）
-                      borderLeft: hl ? "3px solid #ef4444" : undefined,
+                      borderLeftWidth: hl ? "3px" : undefined,
                       color: hl ? "#b91c1c" : "#292524",
                     }
                   : {
