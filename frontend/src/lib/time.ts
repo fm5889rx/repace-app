@@ -83,3 +83,16 @@ export function defaultStart(segs: Segment[], gapStart?: number): string {
 export function defaultEnd(start: string): string {
   return toTime(Math.min(toMin(start) + 15, 1440));
 }
+
+/** 所要時間の表示（分 → "1時間30分" / "45分" / "2時間"）。吹き出し・ドラッグ中のラベルで使う。 */
+export function durationLabel(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m}分`;
+  return m === 0 ? `${h}時間` : `${h}時間${m}分`;
+}
+
+/** 区間の範囲の表示（"09:00〜10:30（1時間30分）"）。 */
+export function rangeLabel(startMin: number, endMin: number): string {
+  return `${toTime(startMin)}〜${toTime(endMin)}（${durationLabel(endMin - startMin)}）`;
+}
