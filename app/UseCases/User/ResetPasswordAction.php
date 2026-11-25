@@ -22,6 +22,9 @@ class ResetPasswordAction
     /** 一致しないときの共通文言（メールが存在しない場合と区別しない）。 */
     public const MISMATCH_MESSAGE = '入力内容が一致しません。';
 
+    /** ユーザー名欄の共通文言。ユーザー名は登録時と完全に同じ表記でなければならないことを伝える（メールが存在しない場合も同じ）。 */
+    public const NAME_MISMATCH_MESSAGE = 'ユーザー名が登録内容と一致しません。大文字・小文字、全角・半角、空白も登録時と同じ表記で入力してください。';
+
     /**
      * 本人確認のうえ、パスワードを更新する。
      *
@@ -41,6 +44,7 @@ class ResetPasswordAction
 
             throw ValidationException::withMessages([
                 'email' => [self::MISMATCH_MESSAGE],
+                'name' => [self::NAME_MISMATCH_MESSAGE],
             ]);
         }
 

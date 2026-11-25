@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\UseCases\User\ResetPasswordAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -96,6 +97,22 @@ class ResetPasswordTest extends TestCase
     public function test_ユーザー名は完全に一致しなければならない(): void
     {
         $this->reset(['name' => '山田太郎'])->assertStatus(422)->assertJsonPath('errors.email.0', self::MISMATCH);
+    }
+
+    public function test_ユーザー名が一致しないときはユーザー名欄にもエラーが付く(): void
+    {
+        User::factory()->create(['email' => 'test2@example.com', 'name' => 'test user']);
+
+        $this->reset(['email' => 'test2@example.com', 'name' => 'Test User'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.name.0', ResetPasswordAction::NAME_MISMATCH_MESSAGE);
+    }
+
+    public function test_存在しないメールでもユーザー名欄に同じエラーが付く(): void
+    {
+        $this->reset(['email' => 'nobody@example.com'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.name.0', ResetPasswordAction::NAME_MISMATCH_MESSAGE);
     }
 
     public function test_新しいパスワードが短いと検証エラーになり更新されない(): void
