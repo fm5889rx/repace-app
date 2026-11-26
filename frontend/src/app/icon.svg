@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RePace">
   <rect width="512" height="512" rx="112" fill="#1E6F64"/>
-  <g fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M176 392V120h120a68 68 0 0 1 0 136H176"/>
-    <path d="M288 262l66 130"/>
+  <g fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M118 386V126h84a62 62 0 0 1 0 124h-84"/>
+    <path d="M196 254l50 132"/>
+    <path d="M296 322h128a64 64 0 1 0-20 46"/>
   </g>
 </svg>
