@@ -29,6 +29,7 @@ docker compose exec php composer <command>
 ```
 
 フロントエンドの単体テスト（Vitest。`src/lib` の処理が対象）は、`cd frontend && npm test`（カバレッジは `npm run test:coverage`）。テストは `src/lib/__tests__/` に置く。
+E2E テスト（Playwright。`frontend/e2e/`）は、Laravel を起動（`docker compose up -d`）してから `cd frontend && npm run test:e2e`（手元の Chrome を使う。ブラウザのダウンロードは不要）。テストごとに新しい利用者（`@example.test`）を登録するので、既存データには触れない。
 
 | サービス | URL / ポート |
 | --- | --- |

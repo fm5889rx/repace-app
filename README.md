@@ -98,6 +98,7 @@ npm run dev
 docker compose exec php php artisan test                 # Feature・単体テスト（SQLite メモリ DB。304 件）
 docker compose exec php ./vendor/bin/pint --test         # PHP の整形チェック（直すときは --test を外す）
 cd frontend && npm test                                  # フロントエンドの単体テスト（Vitest。画面から独立した処理が対象。88 件）
+cd frontend && npm run test:e2e                          # E2E テスト（Playwright。21 件。要: docker compose up -d。手元の Chrome を使う）
 cd frontend && npm run lint && npx tsc --noEmit          # ESLint と型チェック
 ```
 
