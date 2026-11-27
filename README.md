@@ -51,7 +51,7 @@
 | 印刷・PDF | 印刷用 CSS＋ブラウザの印刷機能 | react-pdf・サーバー側 dompdf より、サーバー負荷ゼロで日本語フォントの埋め込みも不要 |
 | グラフ | 自作の SVG 折れ線グラフ | Chart.js（canvas）は印刷でぼやけやすい。SVG ならベクターのまま出力でき、◯△ を自由に描ける |
 | テスト・整形 | PHPUnit 12（SQLite メモリ DB）／Laravel Pint／ESLint | 課題の技術要件 |
-| 公開 | Vercel（フロント）／Render（API）／GitHub Actions（DB バックアップ） | すべて無料枠（課金・カード登録なし）。詳細は [設計書 1.2・1.3](docs/設計書.md) |
+| 公開 | Vercel（フロント）／Render（API）／GitHub Actions（DB バックアップ・テストの自動実行） | すべて無料枠（課金・カード登録なし）。詳細は [設計書 1.2・1.3](docs/設計書.md) |
 
 ## 設計ドキュメント
 
@@ -101,6 +101,8 @@ cd frontend && npm test                                  # フロントエンド
 cd frontend && npm run test:e2e                          # E2E テスト（Playwright。21 件。要: docker compose up -d。手元の Chrome を使う）
 cd frontend && npm run lint && npx tsc --noEmit          # ESLint と型チェック
 ```
+
+プルリクエストと `main` への push では、GitHub Actions（`.github/workflows/ci.yml`）が、上のテスト・整形・型チェック・ビルドを自動で実行します。
 
 開発用のサンプルデータは `docker compose exec php php artisan migrate:fresh --seed` で入ります（テストユーザー `taro@example.com` / `password123`。本番では実行されません）。
 
