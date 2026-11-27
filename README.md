@@ -95,8 +95,9 @@ npm run dev
 ### テストとコード整形
 
 ```bash
-docker compose exec php php artisan test                 # Feature テスト（SQLite メモリ DB。263 件）
+docker compose exec php php artisan test                 # Feature・単体テスト（SQLite メモリ DB。304 件）
 docker compose exec php ./vendor/bin/pint --test         # PHP の整形チェック（直すときは --test を外す）
+cd frontend && npm test                                  # フロントエンドの単体テスト（Vitest。画面から独立した処理が対象。88 件）
 cd frontend && npm run lint && npx tsc --noEmit          # ESLint と型チェック
 ```
 

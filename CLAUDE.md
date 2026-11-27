@@ -28,6 +28,8 @@ docker compose exec php php artisan test
 docker compose exec php composer <command>
 ```
 
+フロントエンドの単体テスト（Vitest。`src/lib` の処理が対象）は、`cd frontend && npm test`（カバレッジは `npm run test:coverage`）。テストは `src/lib/__tests__/` に置く。
+
 | サービス | URL / ポート |
 | --- | --- |
 | Laravel | http://localhost:8000 |
