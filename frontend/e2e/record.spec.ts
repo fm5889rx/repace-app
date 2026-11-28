@@ -47,8 +47,12 @@ test("入力欄の中の Ctrl+Z は、元に戻す（履歴）を動かさない
   const meal = page.locator('textarea[aria-label="朝食"]');
   await meal.click();
   await meal.fill("パン");
+  const saved = page.waitForResponse((r) => r.url().includes("/summary") && r.request().method() === "PATCH");
   await meal.press("Enter");
-  await page.locator('textarea[aria-label="昼食"]').click();
+  await saved; // 保存が終わってから、別の欄へ移る（遅い環境で、保存の途中に操作が重ならないようにする）
+  const lunch = page.locator('textarea[aria-label="昼食"]');
+  await lunch.click();
+  await expect(lunch).toBeFocused();
 
   await page.keyboard.press("Control+z");
 
