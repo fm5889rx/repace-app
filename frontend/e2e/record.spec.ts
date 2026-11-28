@@ -42,7 +42,7 @@ test("元に戻すで、直前の保存を取り消せる", async ({ page }) => 
   await expect(page.locator('textarea[aria-label="朝食"]')).toHaveValue("");
 });
 
-test("入力欄の中の Ctrl+Z は、元に戻す（履歴）を動かさない", async ({ page }) => {
+test("入力欄の中の Ctrl+Z では、アプリの元に戻す（履歴）が動かない", async ({ page }) => {
   await register(page, newUser("ctrlz"));
   const meal = page.locator('textarea[aria-label="朝食"]');
   await meal.click();
@@ -55,8 +55,12 @@ test("入力欄の中の Ctrl+Z は、元に戻す（履歴）を動かさない
   await expect(lunch).toBeFocused();
 
   await page.keyboard.press("Control+z");
+  await page.waitForTimeout(500); // アプリの元に戻すが動くなら、この間に通知が出る
 
-  await expect(page.locator('textarea[aria-label="朝食"]')).toHaveValue("パン");
+  // 入力欄の中の Ctrl+Z は、ブラウザ標準の動きに任せる。アプリの履歴は動かず、「元に戻しました」も出ない。
+  // （朝食の値そのものは見ない。Chrome の標準の取り消しは、OS によって別の欄の入力を戻すことがあるため）
+  await expect(page.getByText("元に戻しました")).toHaveCount(0);
+  await expect(page.locator(UNDO)).toBeEnabled();
 });
 
 test("別の利用者には、ほかの人の記録が見えない", async ({ page }) => {
