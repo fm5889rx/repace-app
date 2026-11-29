@@ -26,10 +26,11 @@ interface Props {
 }
 
 export function WeekNotes({ week, today }: Props) {
-  const { saveNotes, confirmWeek, notify } = useAppStore();
+  const { saveNotes, confirmWeek, unconfirmWeek, notify } = useAppStore();
   const [goal, setGoal] = useState(week.weekly_goal ?? "");
   const [reflection, setReflection] = useState(week.weekly_reflection ?? "");
   const [asking, setAsking] = useState(false);
+  const [unAsking, setUnAsking] = useState(false);
   const cheer = useCheer();
 
   const locked = week.is_confirmed;
@@ -84,9 +85,18 @@ export function WeekNotes({ week, today }: Props) {
       </LockedOverlay>
 
       {locked ? (
-        <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700">
-          確定済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）。閲覧と印刷のみできます。
-        </p>
+        <div>
+          <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700">
+            確定済み（{week.confirmed_at?.slice(0, 10).replaceAll("-", "/")}）。閲覧と印刷のみできます。
+          </p>
+          <button
+            type="button"
+            onClick={() => setUnAsking(true)}
+            className="mt-2 min-h-11 w-full rounded-xl border border-brand-600 px-4 text-sm font-bold text-brand-700 hover:bg-brand-50"
+          >
+            確定を解除して編集する
+          </button>
+        </div>
       ) : (
         <div>
           <button
@@ -117,6 +127,17 @@ export function WeekNotes({ week, today }: Props) {
           cheer.run((onConfirmed) => confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }, onConfirmed));
         }}
         onCancel={() => setAsking(false)}
+      />
+      <ConfirmDialog
+        open={unAsking}
+        title="確定を解除しますか？"
+        message={<p>この週の確定を解除して、再び編集できるようにしますか？（入力済みの所感はそのまま残ります）</p>}
+        confirmLabel="解除する"
+        onConfirm={() => {
+          setUnAsking(false);
+          void unconfirmWeek(week.start_date);
+        }}
+        onCancel={() => setUnAsking(false)}
       />
       <EncouragementDialog message={cheer.message} waiting={cheer.waiting} onClose={cheer.close} />
     </section>

@@ -17,7 +17,7 @@
 | start_date | `date('start_date')` | date | × | | 対象週の開始日。**その週の開始日を `week_start_settings` から計算した値と一致させる**（保存時に検証） |
 | weekly_goal | `text('weekly_goal')->nullable()` | text | ○ | NULL | 今週の目標（40文字以内。空は NULL）。**NEXT で暗号化**（`encrypted` キャスト）。上限は FormRequest だけが守る（[共通方針 8](00_共通方針.md)） |
 | weekly_reflection | `text('weekly_reflection')->nullable()` | text | ○ | NULL | 今週の所感（250文字以内。空は NULL。確定には必須）。**NEXT で暗号化**。上限は FormRequest だけが守る |
-| is_confirmed | `boolean('is_confirmed')->default(false)` | tinyint(1) | × | false | 週を確定（完成）したか。true の週は書き込み不可（409）。**false に戻す手段はない** |
+| is_confirmed | `boolean('is_confirmed')->default(false)` | tinyint(1) | × | false | 週を確定（完成）したか。true の週は書き込み不可（409）。false に戻すのは、確定の解除（R-10）だけ。解除すると `confirmed_at` は NULL に戻り、目標・所感は残る |
 | confirmed_at | `dateTime('confirmed_at')->nullable()` | datetime | ○ | NULL | 確定した日時（Asia/Tokyo の時刻）。未確定は NULL |
 | created_at / updated_at | `timestamps()` | timestamp | ○ | | |
 
@@ -41,7 +41,7 @@
 | # | 不変条件 | 守る場所 |
 | :--- | :--- | :--- |
 | 1 | 1つの週に1行（`(user_id, start_date)` が一意） | UNIQUE 制約 |
-| 2 | `is_confirmed` = true ⇔ `confirmed_at` が NULL でない。R-07 の Action だけが両方を同時に設定し、他は更新しない | R-07 の Action（`is_confirmed` を一括代入の対象にしない） |
+| 2 | `is_confirmed` = true ⇔ `confirmed_at` が NULL でない。R-07 の Action（確定。true と現在時刻）と R-10 の Action（解除。false と NULL）だけが両方を同時に設定し、他は更新しない | R-07・R-10 の Action（`is_confirmed` を一括代入の対象にしない） |
 | 3 | `is_confirmed` = true の行は、`weekly_goal`・`weekly_reflection`・`is_confirmed`・`confirmed_at` を変更しない。`weekly_reflection` は空でない | 書き込み系 API の確定チェックと R-07 の検証 |
 | 4 | 行がない週は「未確定・目標なし・所感なし」と同じ意味で扱う（R-01 は行がなくてもエラーにしない） | R-01 の Action |
 | 5 | **データを持つ行**（目標・所感がある、または確定済み）の `start_date` は、`week_start_settings` を変更しても、その週の開始日として有効なままである | F-09 の P の検査と L の定義（下の 4） |

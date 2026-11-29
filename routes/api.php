@@ -23,6 +23,7 @@ use App\Http\Controllers\Week\ConfirmController;
 use App\Http\Controllers\Week\EncouragementController;
 use App\Http\Controllers\Week\NotesController;
 use App\Http\Controllers\Week\ShowController;
+use App\Http\Controllers\Week\UnconfirmController;
 use App\Http\Middleware\RejectAuthenticated;
 use Illuminate\Support\Facades\Route;
 
@@ -62,9 +63,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::patch('/days/{date}/summary', SaveSummaryController::class)->name('days.summary.save');
     Route::delete('/days/{date}', DeleteDayController::class)->name('days.destroy');
 
-    // R-04 週の目標・所感、R-07 週の確定、R-09 労いメッセージ（確定済みの週のみ。1分に5回まで）
+    // R-04 週の目標・所感、R-07 週の確定、R-10 確定の解除、R-09 労いメッセージ（確定済みの週のみ。1分に5回まで）
     Route::put('/weeks/{start_date}/notes', NotesController::class)->name('weeks.notes');
     Route::post('/weeks/{start_date}/confirm', ConfirmController::class)->name('weeks.confirm');
+    Route::post('/weeks/{start_date}/unconfirm', UnconfirmController::class)->name('weeks.unconfirm');
     Route::post('/weeks/{start_date}/encouragement', EncouragementController::class)->middleware('throttle:encouragement')->name('weeks.encouragement');
 
     // S-02 週開始曜日の取得（W-04）、S-01 設定、A-05 アクティベーション（1分に5回まで）、A-06 診察メモ

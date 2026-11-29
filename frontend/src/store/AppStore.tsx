@@ -82,6 +82,11 @@ interface AppStore {
    * 労いの文を返す（確定に失敗したとき、労いが取れなかったときは null。失敗はスナックバーで知らせる）。
    */
   confirmWeek: (startDate: string, notes: { weekly_goal: string | null; weekly_reflection: string }, onConfirmed?: () => void) => Promise<string | null>;
+  /**
+   * 週の確定の解除（R-10）。解除すると再び編集できる（目標・所感は残る）。成功なら true。
+   * 失敗（確定していない 409・開始曜日の変更履歴との整合性 422 など）はスナックバーで知らせ、サーバーの状態に取り直す。
+   */
+  unconfirmWeek: (startDate: string) => Promise<boolean>;
   /** 診察メモの保存（A-06。F-12）。空は null で送る。成功なら true（失敗はスナックバー） */
   saveDoctorMemo: (memo: string) => Promise<boolean>;
   /** 指定の月（YYYY-MM）の、行動が1件以上ある日の一覧（R-08。F-13 のコピー元の候補） */
@@ -444,6 +449,29 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [startOf, patchWeek, interpretError, notify, loadWeekRaw],
   );
 
+  const unconfirmWeek = useCallback(
+    async (startDate: string): Promise<boolean> => {
+      const start = startOf(startDate);
+      await chain.current; // それまでの保存が終わってから解除する
+      try {
+        const r = await apiFetch<{ data: { weekly_goal: string | null; weekly_reflection: string | null; is_confirmed: boolean; confirmed_at: string | null } }>(
+          `/api/v1/weeks/${start}/unconfirm`,
+          { method: "POST" },
+        );
+        patchWeek(start, (w) => ({ ...w, weekly_goal: r.data.weekly_goal, weekly_reflection: r.data.weekly_reflection, is_confirmed: r.data.is_confirmed, confirmed_at: r.data.confirmed_at }));
+        clearUndo(); // 解除の前後で履歴がつながらないよう、元に戻す履歴は空にする
+        notify("確定を解除しました");
+        return true;
+      } catch (e) {
+        const { message } = interpretError(e, "確定を解除できませんでした。");
+        notify(message, "error");
+        try { await loadWeekRaw(start, true); } catch { /* 画面は次の取得で戻る */ }
+        return false;
+      }
+    },
+    [startOf, patchWeek, interpretError, notify, loadWeekRaw, clearUndo],
+  );
+
   const saveDoctorMemo = useCallback(
     async (memo: string): Promise<boolean> => {
       try {
@@ -613,11 +641,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AppStore>(
     () => ({
       ready, user, loggedOut, today, presets, snack,
-      login, register, logout, getWeek, hasWeek, loadWeek, saveSegments, saveSummary, saveNotes, notifyLocked, confirmWeek,
+      login, register, logout, getWeek, hasWeek, loadWeek, saveSegments, saveSummary, saveNotes, notifyLocked, confirmWeek, unconfirmWeek,
       saveDoctorMemo, fetchRecordedDays, copyActivities, deletePreset, activate, refreshUser, fetchWeekStartSettings, saveWeekStart, notify, notifySaved, dismissSnack, undo, canUndo, undoRev, clearUndo,
     }),
     [ready, user, loggedOut, today, presets, snack, login, register, logout, getWeek, hasWeek, loadWeek, saveSegments,
-      saveSummary, saveNotes, notifyLocked, confirmWeek, saveDoctorMemo, fetchRecordedDays, copyActivities, deletePreset,
+      saveSummary, saveNotes, notifyLocked, confirmWeek, unconfirmWeek, saveDoctorMemo, fetchRecordedDays, copyActivities, deletePreset,
       activate, refreshUser, fetchWeekStartSettings, saveWeekStart, notify, notifySaved, dismissSnack, undo, canUndo, undoRev, clearUndo],
   );
 

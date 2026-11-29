@@ -138,7 +138,7 @@ type Pop =
 
 /** 週ごとの作業領域（シート・日パネル・ステータスバー）。週が変わると作り直す（下書きを破棄）。 */
 function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: WeekData; today: string; date: string; onUnsavedChange: (u: boolean) => void; guard: (a: () => void) => void }) {
-  const { saveSegments, saveNotes, confirmWeek, notify, notifySaved, notifyLocked, snack, dismissSnack, undo, undoRev } = useAppStore();
+  const { saveSegments, saveNotes, confirmWeek, unconfirmWeek, notify, notifySaved, notifyLocked, snack, dismissSnack, undo, undoRev } = useAppStore();
   const [fitRef, scale] = useFitScale(true, 0.6);
   const initialDay = week.days.some((d) => d.date === date) ? date : week.days[0].date;
   const [selected, setSelected] = useState<string>(initialDay);
@@ -149,6 +149,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
   const [goal, setGoal] = useState(week.weekly_goal ?? "");
   const [reflection, setReflection] = useState(week.weekly_reflection ?? "");
   const [asking, setAsking] = useState(false);
+  const [unAsking, setUnAsking] = useState(false);
   const cheer = useCheer();
 
   const locked = week.is_confirmed;
@@ -264,7 +265,16 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           )}
         </div>
         {locked ? (
-          <span className="text-sm font-bold text-brand-700">確定済み。閲覧と印刷のみできます</span>
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-bold text-brand-700">確定済み。閲覧と印刷のみできます</span>
+            <button
+              type="button"
+              onClick={() => setUnAsking(true)}
+              className="min-h-9 rounded-lg border border-brand-600 px-3 text-xs font-bold text-brand-700 hover:bg-brand-50"
+            >
+              確定を解除して編集する
+            </button>
+          </div>
         ) : (
           <div className="flex items-center gap-3">
             <button
@@ -350,6 +360,17 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           cheer.run((onConfirmed) => confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }, onConfirmed));
         }}
         onCancel={() => setAsking(false)}
+      />
+      <ConfirmDialog
+        open={unAsking}
+        title="確定を解除しますか？"
+        message={<p>この週の確定を解除して、再び編集できるようにしますか？（入力済みの所感はそのまま残ります）</p>}
+        confirmLabel="解除する"
+        onConfirm={() => {
+          setUnAsking(false);
+          void unconfirmWeek(week.start_date);
+        }}
+        onCancel={() => setUnAsking(false)}
       />
       <EncouragementDialog message={cheer.message} waiting={cheer.waiting} onClose={cheer.close} />
     </>

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * 【新規作成】R-07 週の確定の業務操作。設計: docs/design/F-11_週の確定.md の 3・4。
  * 1つのトランザクションで、週の行を（なければ作って）ロックし、すでに確定済みなら 409、
  * 目標・所感を保存して is_confirmed=true・confirmed_at（Asia/Tokyo の現在時刻）を同時に設定する。
- * 確定後は変更できず、取り消しもない。is_confirmed・confirmed_at を設定するのは、この Action だけ。
+ * 確定後は変更できない（解除は R-10 の UnconfirmWeekAction だけ）。is_confirmed=true・confirmed_at を設定するのは、この Action だけ。
  * （週の最終日以降かの検証は FormRequest。労いメッセージは別の R-09 で作るので、確定は外部サービスに依存しない。）
  */
 class ConfirmWeekAction
