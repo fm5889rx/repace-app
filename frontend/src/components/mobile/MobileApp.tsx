@@ -34,7 +34,7 @@ interface Props {
 
 export function MobileApp({ date, setDate }: Props) {
   const router = useRouter();
-  const { logout, loadWeek } = useAppStore();
+  const { logout, loadWeek, undo, canUndo, undoRev, clearUndo } = useAppStore();
   const nav = useWeekNav(date);
   const { week } = nav;
   const day = week.days.find((d) => d.date === date) ?? week.days[0];
@@ -70,6 +70,9 @@ export function MobileApp({ date, setDate }: Props) {
   const onFormChange = useCallback((open: boolean, dirty: boolean) => patchFs({ open, dirty }), [patchFs]);
   const setTextOver = useCallback((over: boolean) => patchFs({ over }), [patchFs]);
 
+  // 表示する日が変わったら、元に戻す履歴を空にする（Q-115）
+  useEffect(() => { clearUndo(); }, [date, clearUndo]);
+
   // メニューの外をタップしたら閉じる
   useEffect(() => {
     if (!menuOpen) return;
@@ -99,7 +102,7 @@ export function MobileApp({ date, setDate }: Props) {
   const nextDay = () => {
     const i = week.days.findIndex((d) => d.date === date);
     if (i < week.days.length - 1) return guard(() => goDate(week.days[i + 1].date, "next"));
-    if (nav.canNextWeek) return guard(() => goDate(nav.nextWeekDate, "next"));
+    if (nav.canNextWeek) return guard(() => goDate(nav.entryDate(nav.nextWeekDate), "next"));
     doBounce("day");
   };
   const prevDay = () => {
@@ -113,10 +116,10 @@ export function MobileApp({ date, setDate }: Props) {
     guard(() => {
       void loadWeek(nav.nextWeekDate)
         .then((w) => goDate(w.start_date <= nav.today && nav.today <= w.end_date ? nav.today : w.start_date, "next"))
-        .catch(() => goDate(nav.nextWeekDate, "next"));
+        .catch(() => goDate(nav.entryDate(nav.nextWeekDate), "next"));
     });
   };
-  const prevWeek = () => guard(() => { void nav.prevWeekStart().then((d) => goDate(d, "prev")); });
+  const prevWeek = () => guard(() => { void nav.prevWeekStart().then((d) => goDate(nav.entryDate(d), "prev")); });
 
   // ---- スワイプ（日: 画面中央、週: 週表示エリア） ----
   const touch = useRef<{ x: number; y: number; ok: boolean } | null>(null);
@@ -147,6 +150,15 @@ export function MobileApp({ date, setDate }: Props) {
           <span className="text-base font-bold tracking-wide text-brand-700">RePace</span>
           <div className="relative flex items-center gap-1" ref={menuRef}>
             <VersionLabel />
+            <button
+              type="button"
+              aria-label="直前の操作を元に戻す"
+              disabled={!canUndo}
+              onClick={undo}
+              className="flex h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xl font-bold text-brand-700 hover:bg-brand-50 disabled:opacity-30"
+            >
+              <span aria-hidden="true">↶</span>
+            </button>
             <button
               type="button"
               aria-label="メニュー"
@@ -211,7 +223,7 @@ export function MobileApp({ date, setDate }: Props) {
             readOnly={readOnly}
             onFormChange={onFormChange}
           />
-          <LockedOverlay locked={readOnly}><MealDiarySection date={date} summary={day.summary} readOnly={readOnly} onUnsavedChange={setTextOver} /></LockedOverlay>
+          <LockedOverlay locked={readOnly}><MealDiarySection key={undoRev} date={date} summary={day.summary} readOnly={readOnly} onUnsavedChange={setTextOver} /></LockedOverlay>
         </div>
         <WeekNotes key={`week-${week.start_date}`} week={week} today={nav.today} />
         <p className="px-4 pt-3 text-center text-xs text-muted">体調グラフは、PDFプレビュー（メニュー）で確認できます。</p>
@@ -224,7 +236,7 @@ export function MobileApp({ date, setDate }: Props) {
         open={calendar}
         selected={date}
         max={nav.maxDate}
-        onSelect={(d) => { setCalendar(false); goDate(d, d >= date ? "next" : "prev"); }}
+        onSelect={(d) => { setCalendar(false); goDate(nav.entryDate(d), d >= date ? "next" : "prev"); }}
         onClose={() => setCalendar(false)}
       />
       <ConfirmDialog

@@ -267,12 +267,4 @@ class NotesAndConfirmTest extends TestCase
         $this->assertFalse($theirs->is_confirmed);
         $this->assertSame('他人の目標', $theirs->weekly_goal);
     }
-
-    public function test_確定の取り消し_ap_iはない(): void
-    {
-        $this->confirm('2026-11-16')->assertOk();
-
-        $this->withHeaders($this->spaHeaders())->deleteJson('/api/v1/weeks/2026-11-16/confirm')->assertStatus(405);
-        $this->assertTrue(Week::firstOrFail()->is_confirmed);
-    }
 }

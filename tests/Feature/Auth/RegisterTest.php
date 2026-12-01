@@ -57,7 +57,7 @@ class RegisterTest extends TestCase
         $this->assertSame(1, User::count());
     }
 
-    public function test_登録と同時に週開始曜日と初期の選択肢7件が作られる(): void
+    public function test_登録と同時に週開始曜日と初期の選択肢9件が作られる(): void
     {
         $this->register()->assertCreated();
 
@@ -67,7 +67,7 @@ class RegisterTest extends TestCase
         $this->assertSame('2000-01-01', $setting->effective_from->toDateString());
 
         $presets = $user->activityPresets()->orderBy('id')->get();
-        $this->assertSame(['睡眠', '食事', '入浴', '散歩', '家事', 'TV', 'リワーク'], $presets->pluck('label')->all());
+        $this->assertSame(['睡眠', '食事', '入浴', '散歩', '家事', 'TV', 'リワーク', '移動', '外出'], $presets->pluck('label')->all());
         $this->assertTrue($presets->first()->is_sleep);
         $this->assertSame(1, $presets->where('is_sleep', true)->count());
     }

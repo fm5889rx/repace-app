@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // テストのカバレッジの出力（生成物）
+    "coverage/**",
   ]),
 ]);
 

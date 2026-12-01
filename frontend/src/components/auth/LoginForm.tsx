@@ -4,7 +4,8 @@
  * 【新規作成】frontend/src/components/auth/LoginForm.tsx
  * W-01 ログイン画面のフォーム（設計書 F-02）。
  * - 必須（空欄）だけを画面で検査し、API（A-02。本物の API につながっている）は呼ばない。
- * - メッセージは、フォームの上のメッセージ欄に1件だけ出す（認証失敗・24時間ロック・セッション切れ・ログアウト後）。
+ * - メッセージは、フォームの上のメッセージ欄に1件だけ出す（認証失敗・24時間ロック・セッション切れ・ログアウト後・パスワード再設定の完了）。
+ * - ログインボタンの下に「パスワードをお忘れの方はこちら」（W-07 へ。Ver.1.1.0）。
  * - 成功したらメイン画面へ遷移する（常にメイン画面。戻り先は持たない）。
  * エラー: 422 は認証失敗の共通文言、429 は24時間ロック、403 はログイン済み（メイン画面へ）、通信失敗は設計書 3.4 の文言。
  */
@@ -37,7 +38,9 @@ export function LoginForm() {
     ? { kind: "info", text: "ログインの有効期限が切れました。もう一度ログインしてください。" }
     : params.get("logged_out")
       ? { kind: "info", text: "ログアウトしました。" }
-      : null;
+      : params.get("password_reset")
+        ? { kind: "info", text: "パスワードを再設定しました。新しいパスワードでログインしてください。" }
+        : null;
   const [sent, setSent] = useState(false);
   const msg = sent ? sentMsg : initialMsg;
 
@@ -112,7 +115,10 @@ export function LoginForm() {
         <SubmitButton busy={busy} busyLabel="ログインしています…">ログイン</SubmitButton>
         {busy && <p className="mt-2 text-center text-xs text-muted" role="status">接続中…</p>}
       </form>
-      <p className="mt-5 text-center text-xs text-muted">
+      <p className="mt-4 text-center text-xs">
+        <Link href="/forgot-password" className="whitespace-nowrap font-bold text-brand-700 underline underline-offset-2">パスワードをお忘れの方はこちら</Link>
+      </p>
+      <p className="mt-3 text-center text-xs text-muted">
         アカウントをお持ちでない方は{" "}
         <Link href="/register" className="whitespace-nowrap font-bold text-brand-700 underline underline-offset-2">新規登録はこちら</Link>
       </p>

@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\CurrentUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Summary\SaveController as SaveSummaryController;
 use App\Http\Controllers\User\ActivateController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Week\ConfirmController;
 use App\Http\Controllers\Week\EncouragementController;
 use App\Http\Controllers\Week\NotesController;
 use App\Http\Controllers\Week\ShowController;
+use App\Http\Controllers\Week\UnconfirmController;
 use App\Http\Middleware\RejectAuthenticated;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +45,8 @@ Route::get('/health', HealthController::class)->name('health');
 Route::middleware(RejectAuthenticated::class)->group(function (): void {
     Route::post('/register', RegisterController::class)->name('register');
     Route::post('/login', LoginController::class)->name('login');
+    // A-07 パスワード再設定（メールアドレス・ユーザー名の一致が条件。メールごと・IP ごとに 1 分 5 回まで）
+    Route::post('/password/reset', ResetPasswordController::class)->middleware('throttle:password-reset')->name('password.reset');
 });
 
 // A-03 ログアウト・A-04 ユーザー情報（未ログインは 401）
@@ -59,9 +63,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::patch('/days/{date}/summary', SaveSummaryController::class)->name('days.summary.save');
     Route::delete('/days/{date}', DeleteDayController::class)->name('days.destroy');
 
-    // R-04 週の目標・所感、R-07 週の確定、R-09 労いメッセージ（確定済みの週のみ。1分に5回まで）
+    // R-04 週の目標・所感、R-07 週の確定、R-10 確定の解除、R-09 労いメッセージ（確定済みの週のみ。1分に5回まで）
     Route::put('/weeks/{start_date}/notes', NotesController::class)->name('weeks.notes');
     Route::post('/weeks/{start_date}/confirm', ConfirmController::class)->name('weeks.confirm');
+    Route::post('/weeks/{start_date}/unconfirm', UnconfirmController::class)->name('weeks.unconfirm');
     Route::post('/weeks/{start_date}/encouragement', EncouragementController::class)->middleware('throttle:encouragement')->name('weeks.encouragement');
 
     // S-02 週開始曜日の取得（W-04）、S-01 設定、A-05 アクティベーション（1分に5回まで）、A-06 診察メモ

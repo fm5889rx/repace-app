@@ -12,7 +12,7 @@
  * - 日パネル（右横）: 行の日付をクリックして開く。気分・疲労感・食事・日記を入力する。
  * - 下の帯（ステータスバー）: 左にメッセージ表示エリア（高さ固定）、右に「所感を保存してこの週を完成させる」ボタン。
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Segment, WeekData } from "@/types/api";
 import { useAppStore } from "@/store/AppStore";
@@ -30,8 +30,9 @@ import { ActivityForm } from "@/components/common/ActivityForm";
 import type { SheetInteractive } from "@/components/sheet/Sheet";
 import { FittedSheet } from "@/components/sheet/FittedSheet";
 import { DayPanel } from "./DayPanel";
-import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
+import { GOAL_LIMIT, REFLECTION_LIMIT, REFLECTION_PLACEHOLDER, countChars } from "@/lib/chars";
 import { md, mdWithWeekday } from "@/lib/date";
+import { confirmOnEnter } from "@/lib/enterConfirm";
 import { defaultEnd, defaultStart, sortSegments, toTime } from "@/lib/time";
 
 interface Props {
@@ -41,7 +42,7 @@ interface Props {
 
 export function DesktopApp({ date, setDate }: Props) {
   const router = useRouter();
-  const { logout, today, user } = useAppStore();
+  const { logout, today, user, undo, canUndo, clearUndo } = useAppStore();
   const nav = useWeekNav(date);
   const { week } = nav;
   const [calendar, setCalendar] = useState(false);
@@ -49,6 +50,24 @@ export function DesktopApp({ date, setDate }: Props) {
   const [memoOpen, setMemoOpen] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
+
+  // 週を切り替えたら、元に戻す履歴を空にする（Q-115）
+  useEffect(() => { clearUndo(); }, [week.start_date, clearUndo]);
+
+  // Ctrl+Z（Mac は Cmd+Z）で、直前の保存を元に戻す。入力欄・選択ボックス・ダイアログが開いている間は、ブラウザ標準の動きを優先する
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input,textarea,select,[contenteditable=true],[contenteditable=\"\"]")) return;
+      if (document.querySelector("[role=dialog],[role=listbox]")) return;
+      if (!canUndo) return;
+      e.preventDefault();
+      undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, canUndo]);
 
   const guard = (a: () => void) => (unsaved ? setPending(() => a) : a());
   const goWeek = (d: string) => guard(() => setDate(d));
@@ -59,11 +78,11 @@ export function DesktopApp({ date, setDate }: Props) {
     <div className="flex h-dvh flex-col bg-paper">
       {/* 上の帯（ツールバー） */}
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
-        <button type="button" aria-label="前の週" onClick={() => guard(() => { void nav.prevWeekStart().then(setDate); })} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50">‹</button>
+        <button type="button" aria-label="前の週" onClick={() => guard(() => { void nav.prevWeekStart().then((d) => setDate(nav.entryDate(d))); })} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50">‹</button>
         <button type="button" onClick={() => setCalendar(true)} aria-label="週を選ぶ（カレンダー）" className="min-h-9 rounded-lg border border-brand-200 bg-brand-50 px-5 text-sm font-bold">
           {mdWithWeekday(week.start_date)} 〜 {mdWithWeekday(week.end_date)}
         </button>
-        <button type="button" aria-label="次の週" disabled={!nav.canNextWeek} onClick={() => goWeek(nextStart)} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50 disabled:opacity-30">›</button>
+        <button type="button" aria-label="次の週" disabled={!nav.canNextWeek} onClick={() => goWeek(nav.entryDate(nextStart))} className="min-h-9 min-w-9 rounded-lg border border-gray-400 hover:bg-brand-50 disabled:opacity-30">›</button>
         {/* 週の表示ボタンと同じカレンダーを開く。幅が足りないときは省き、中央のユーザー名の幅を確保する */}
         <button type="button" onClick={() => setCalendar(true)} className="hidden min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:block">カレンダー</button>
         {week.is_confirmed && (
@@ -78,6 +97,16 @@ export function DesktopApp({ date, setDate }: Props) {
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={undo}
+            disabled={!canUndo}
+            aria-label="直前の操作を元に戻す"
+            title="直前の保存を元に戻す（Ctrl+Z）"
+            className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 disabled:opacity-30 xl:px-4"
+          >
+            ↶ 元に戻す
+          </button>
           <button type="button" onClick={() => guard(() => router.push(`/preview?date=${week.start_date}`))} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4">PDFプレビュー</button>
           <button type="button" onClick={() => setMemoOpen(true)} className="min-h-9 rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4">診察メモ</button>
           <ManualLink className="inline-flex min-h-9 items-center rounded-lg border border-gray-400 px-3 text-xs hover:bg-brand-50 xl:px-4"><span aria-hidden="true">📖&nbsp;</span>使い方ガイド</ManualLink>
@@ -90,7 +119,7 @@ export function DesktopApp({ date, setDate }: Props) {
       <WeekWorkspace key={week.start_date} week={week} today={today} date={date} onUnsavedChange={onUnsavedChange} guard={guard} />
 
       <DoctorMemoModal open={memoOpen} onClose={() => setMemoOpen(false)} />
-      <CalendarModal open={calendar} selected={week.start_date} max={nav.maxDate} onSelect={(d) => { setCalendar(false); goWeek(d); }} onClose={() => setCalendar(false)} />
+      <CalendarModal open={calendar} selected={week.start_date} max={nav.maxDate} onSelect={(d) => { setCalendar(false); goWeek(nav.entryDate(d)); }} onClose={() => setCalendar(false)} />
       <ConfirmDialog
         open={pending !== null}
         title="入力した内容はまだ保存されていません。移動しますか？"
@@ -109,7 +138,7 @@ type Pop =
 
 /** 週ごとの作業領域（シート・日パネル・ステータスバー）。週が変わると作り直す（下書きを破棄）。 */
 function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: WeekData; today: string; date: string; onUnsavedChange: (u: boolean) => void; guard: (a: () => void) => void }) {
-  const { saveSegments, saveNotes, confirmWeek, notify, notifyLocked, snack, dismissSnack } = useAppStore();
+  const { saveSegments, saveNotes, confirmWeek, unconfirmWeek, notify, notifySaved, notifyLocked, snack, dismissSnack, undo, undoRev } = useAppStore();
   const [fitRef, scale] = useFitScale(true, 0.6);
   const initialDay = week.days.some((d) => d.date === date) ? date : week.days[0].date;
   const [selected, setSelected] = useState<string>(initialDay);
@@ -120,6 +149,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
   const [goal, setGoal] = useState(week.weekly_goal ?? "");
   const [reflection, setReflection] = useState(week.weekly_reflection ?? "");
   const [asking, setAsking] = useState(false);
+  const [unAsking, setUnAsking] = useState(false);
   const cheer = useCheer();
 
   const locked = week.is_confirmed;
@@ -188,6 +218,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                       value={goal}
                       disabled={locked}
                       onChange={(e) => setGoal(e.target.value)}
+                      onKeyDown={confirmOnEnter}
                       onBlur={() => { if (countChars(goal) <= GOAL_LIMIT) { if (saveNotes(week.start_date, { weekly_goal: goal === "" ? null : goal })) notify("保存しました"); } }}
                       className={`${noteInput} font-bold`}
                     />
@@ -200,6 +231,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                       aria-label="今週の所感"
                       value={reflection}
                       disabled={locked}
+                      placeholder={REFLECTION_PLACEHOLDER}
                       onChange={(e) => setReflection(e.target.value)}
                       onBlur={() => { if (countChars(reflection) <= REFLECTION_LIMIT) { if (saveNotes(week.start_date, { weekly_reflection: reflection === "" ? null : reflection })) notify("保存しました"); } }}
                       className={`${noteInput} h-full resize-none`}
@@ -215,7 +247,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         {/* 日パネル */}
         <aside aria-label="日の記録" className="w-[360px] shrink-0 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-sm">
           <LockedOverlay locked={locked}>
-            <DayPanel key={`${day.date}-${locked}`} day={day} isToday={day.date === today} readOnly={locked} onAddActivity={addFromPanel} copyDisabled={pop !== null} onUnsavedChange={onUnsavedChange} />
+            <DayPanel key={`${day.date}-${locked}-${undoRev}`} day={day} isToday={day.date === today} readOnly={locked} onAddActivity={addFromPanel} copyDisabled={pop !== null} onUnsavedChange={onUnsavedChange} />
           </LockedOverlay>
         </aside>
       </div>
@@ -226,6 +258,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           {snack ? (
             <span className={snack.kind === "error" ? "font-bold text-danger" : "text-ink"}>
               ● {snack.message}
+              {snack.undoable && <button type="button" onClick={undo} className="ml-3 rounded border border-brand-600 px-2 text-xs font-bold text-brand-700 hover:bg-brand-50">元に戻す</button>}
               {snack.kind === "error" && <button type="button" onClick={dismissSnack} className="ml-3 rounded border border-gray-400 px-2 text-xs">閉じる</button>}
             </span>
           ) : (
@@ -233,7 +266,16 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           )}
         </div>
         {locked ? (
-          <span className="text-sm font-bold text-brand-700">確定済み。閲覧と印刷のみできます</span>
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-bold text-brand-700">確定済み。閲覧と印刷のみできます</span>
+            <button
+              type="button"
+              onClick={() => setUnAsking(true)}
+              className="min-h-9 rounded-lg border border-brand-600 px-3 text-xs font-bold text-brand-700 hover:bg-brand-50"
+            >
+              確定を解除して編集する
+            </button>
+          </div>
         ) : (
           <div className="flex items-center gap-3">
             <button
@@ -264,7 +306,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
               shortcutCount={8}
               initial={{ start: pop.start, end: pop.end, content: "", is_sleep: false, is_highlight: false }}
               daySegments={popDay.segments}
-              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notify("保存しました"); closePop(); }}
+              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notifySaved(); closePop(); }}
               onCancel={closePop}
               onDirtyChange={setPopDirty}
             />
@@ -278,7 +320,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
               editIndex={pop.index}
               initial={popDay.segments[pop.index]}
               daySegments={popDay.segments}
-              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notify("保存しました"); closePop(); }}
+              onSave={(next: Segment[]) => { if (saveSegments(pop.date, next)) notifySaved(); closePop(); }}
               onDelete={() => setDeleting(pop.index)}
               onCancel={closePop}
               onDirtyChange={setPopDirty}
@@ -296,7 +338,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
         onConfirm={() => {
           if (deleting !== null && pop) {
             saveSegments(pop.date, popDay!.segments.filter((_, i) => i !== deleting));
-            notify("保存しました");
+            notifySaved();
           }
           setDeleting(null);
           closePop();
@@ -319,6 +361,17 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
           cheer.run((onConfirmed) => confirmWeek(week.start_date, { weekly_goal: goal === "" ? null : goal, weekly_reflection: reflection }, onConfirmed));
         }}
         onCancel={() => setAsking(false)}
+      />
+      <ConfirmDialog
+        open={unAsking}
+        title="確定を解除しますか？"
+        message={<p>この週の確定を解除して、再び編集できるようにしますか？（入力済みの所感はそのまま残ります）</p>}
+        confirmLabel="解除する"
+        onConfirm={() => {
+          setUnAsking(false);
+          void unconfirmWeek(week.start_date);
+        }}
+        onCancel={() => setUnAsking(false)}
       />
       <EncouragementDialog message={cheer.message} waiting={cheer.waiting} onClose={cheer.close} />
     </>

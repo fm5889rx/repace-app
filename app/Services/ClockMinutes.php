@@ -30,7 +30,7 @@ final class ClockMinutes
      */
     public static function fromHm(string $hm): ?int
     {
-        if (preg_match('/^(\d{2}):(\d{2})$/', $hm, $m) !== 1) {
+        if (preg_match('/^(\d{2}):(\d{2})$/D', $hm, $m) !== 1) {
             return null;
         }
 

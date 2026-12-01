@@ -18,10 +18,12 @@
  *   操作を邪魔しない（pointer-events: none）。印刷（Ctrl+P を含む）でも消さず、そのまま大きく印刷される。
  * バージョン表記は A4 シートの中には印字しない（設計書 3.6）。
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DayData, WeekData } from "@/types/api";
 import { dayOfMonth, md, reiwaHeading, weekdayJa, weekdayOf } from "@/lib/date";
 import { planPieces } from "@/lib/segmentLayout";
+import { rangeLabel, toMin, toTime } from "@/lib/time";
+import { FloatingTip, type TipHandle } from "./FloatingTip";
 import { HealthChart } from "./HealthChart";
 import { mm, pt } from "@/lib/unit";
 
@@ -104,10 +106,11 @@ function mealLines(days: DayData[]): { key: string; text: string }[] {
     const s = d.summary;
     if (!s) return;
     const parts: string[] = [];
-    if (s.breakfast) parts.push(`朝${s.breakfast}`);
-    if (s.lunch) parts.push(`昼${s.lunch}`);
-    if (s.snack) parts.push(`間${s.snack}`);
-    if (s.dinner) parts.push(`夜${s.dinner}`);
+    // 見出しと内容の間に半角「:」を入れる（「朝なし」が「朝」と「なし」に区切れるように。Q-127）
+    if (s.breakfast) parts.push(`朝:${s.breakfast}`);
+    if (s.lunch) parts.push(`昼:${s.lunch}`);
+    if (s.snack) parts.push(`間:${s.snack}`);
+    if (s.dinner) parts.push(`夜:${s.dinner}`);
     if (s.alcohol) parts.push(s.alcohol);
     if (parts.length) out.push({ key: d.date, text: `${md(d.date)} ${parts.join(" ")}` });
   });
@@ -122,10 +125,27 @@ export function Sheet({ tone = "paper", watermark = false, week, bodyPt = 9, not
   const diary = diaryLines(week.days);
   const meals = mealLines(week.days);
   // 日記と食事は、日ごとに同じ高さの行にそろえる（日付で対応づける）
+  // マウスに付く吹き出し（行動の内容・ドラッグ中の時刻。PC の画面用のシートだけ。Q-114・Q-116）
+  const tipRef = useRef<TipHandle>(null);
+  const tipOn = !!interactive && screen;
+  useEffect(() => {
+    if (!tipOn) return;
+    const hide = () => tipRef.current?.hide();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") hide();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", hide, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", hide, true);
+    };
+  }, [tipOn]);
   const frameDates = week.days.filter((d) => diary.some((x) => x.key === d.date) || meals.some((x) => x.key === d.date)).map((d) => d.date);
 
   return (
     <div className="relative bg-white" style={{ width: mm(277), height: mm(193.5), fontSize: pt(9), lineHeight: 1.35, color: K.ink }}>
+      {tipOn && <FloatingTip handle={tipRef} />}
       {/* 見出し */}
       <div className="absolute font-bold" style={{ left: mm(LABEL_W + 2), top: mm(0), height: mm(7), fontSize: pt(10), lineHeight: mm(7) }}>
         {reiwaHeading(week.start_date, week.end_date)}
@@ -144,7 +164,7 @@ export function Sheet({ tone = "paper", watermark = false, week, bodyPt = 9, not
       {/* 日ごとの行 */}
       <div className="absolute" style={{ left: 0, top: mm(12), width: mm(277), height: mm(88.9) }}>
         {week.days.map((d, i) => (
-          <DayRow key={d.date} day={d} top={i * rowH} height={rowH} interactive={interactive} tone={tone} />
+          <DayRow key={d.date} day={d} top={i * rowH} height={rowH} interactive={interactive} tone={tone} tip={tipRef} />
         ))}
       </div>
 
@@ -223,13 +243,33 @@ function FrameRow({ diary, meal }: { diary?: string; meal?: string }) {
 }
 
 /** 24時間グリッドの1日分の行。 */
-function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: number; height: number; interactive?: SheetInteractive; tone: SheetTone }) {
+function DayRow({ day, top, height, interactive, tone, tip }: { day: DayData; top: number; height: number; interactive?: SheetInteractive; tone: SheetTone; tip: React.RefObject<TipHandle | null> }) {
   const K = PALETTE[tone];
   const screen = tone === "screen";
   const gridRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
+  // 吹き出し用: 0.3 秒の待ち時間のタイマー、最後のマウス位置、ドラッグ中に出している文字
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPos = useRef({ x: 0, y: 0 });
+  const dragLabel = useRef("");
+  const tipEnabled = !!interactive && tone === "screen";
+  const clearTipTimer = () => {
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+    tipTimer.current = null;
+  };
+  const hideTip = () => {
+    clearTipTimer();
+    dragLabel.current = "";
+    tip.current?.hide();
+  };
+  /** 0.3 秒マウスが止まったら、吹き出しを出す（マウスのときだけ）。 */
+  const showTipLater = (lines: () => string[]) => {
+    clearTipTimer();
+    tipTimer.current = setTimeout(() => tip.current?.show(lastPos.current.x, lastPos.current.y, lines()), 300);
+  };
+  useEffect(() => () => { if (tipTimer.current) clearTimeout(tipTimer.current); }, []);
   const wd = weekdayOf(day.date);
   const color = wd === 6 ? "#1d4ed8" : wd === 0 ? "#dc2626" : K.ink;
   const pieces = planPieces(day.segments);
@@ -270,6 +310,7 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
         className={`relative border-y ${selected ? (screen ? "bg-teal-50/70" : "bg-brand-50") : "bg-white"}`}
         style={{ borderColor: K.line, width: mm(GRID_W), height: mm(height), touchAction: canEdit ? "none" : undefined, cursor: canEdit ? "crosshair" : interactive?.readOnly ? "not-allowed" : undefined }}
         onPointerDown={(e) => {
+          hideTip();
           if (interactive?.readOnly) {
             interactive.onLockedAttempt();
             return;
@@ -283,21 +324,41 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
           interactive!.onDragCreate(day.date, dragStart.current, Math.min(1440, dragStart.current + 15), { x: -1, y: -1 });
         }}
         onPointerMove={(e) => {
+          const mouse = tipEnabled && e.pointerType === "mouse";
+          lastPos.current = { x: e.clientX, y: e.clientY };
           if (dragStart.current === null) {
             if (canEdit) setHover(minuteAt(e.clientX));
+            // 空き領域で 0.3 秒止まったら、指している 15 分の枠の開始時刻を薄く出す（動かすと消える。行動の上では出さない）
+            // 行動の上では、その枠の吹き出し（onPointerEnter）に任せ、ここでは何もしない（同じタイマーを使うため）
+            if (mouse && canEdit && !(e.target as HTMLElement).closest("[data-piece]")) {
+              tip.current?.hide();
+              const m = minuteAt(e.clientX);
+              showTipLater(() => [toTime(m)]);
+            }
             return;
           }
           const a = dragStart.current;
           const b = minuteAt(e.clientX, "floor");
-          interactive!.onDragCreate(day.date, Math.min(a, b), Math.min(1440, Math.max(a, b) + 15), { x: -1, y: -1 });
+          const lo = Math.min(a, b);
+          const hi = Math.min(1440, Math.max(a, b) + 15);
+          interactive!.onDragCreate(day.date, lo, hi, { x: -1, y: -1 });
+          // ドラッグ中: 選択中の範囲と所要時間をマウスに付ける（15 分が変わったときだけ文字を書き換え、あとは位置だけ動かす）
+          if (mouse) {
+            const label = rangeLabel(lo, hi);
+            if (label !== dragLabel.current) {
+              dragLabel.current = label;
+              tip.current?.show(e.clientX, e.clientY, [label]);
+            } else tip.current?.move(e.clientX, e.clientY);
+          }
         }}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={() => { setHover(null); if (dragStart.current === null) hideTip(); }}
         onPointerUp={(e) => {
           if (dragStart.current === null) return;
           const a = dragStart.current;
           const b = minuteAt(e.clientX, "floor");
           dragStart.current = null;
           setDragging(false);
+          hideTip();
           // 確定: 親へ「確定の合図」として座標つきで渡す
           interactive!.onDragCreate(day.date, Math.min(a, b), Math.min(1440, Math.max(a, b) + 15), { x: e.clientX, y: e.clientY });
         }}
@@ -320,14 +381,33 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
           const wMm = ((p.endMin - p.startMin) / 60) * (GRID_W / 24);
           const narrow = wMm < 6.5 && p.lane === "full";
           const hl = p.segment.is_highlight;
+          const edge = hl ? "#fecaca" : p.segment.is_sleep ? "var(--color-brand-200)" : "#d6d3d1";
           return (
             <button
               key={p.key}
               type="button"
               data-piece
+              onPointerMove={(e) => {
+                lastPos.current = { x: e.clientX, y: e.clientY };
+                tip.current?.move(e.clientX, e.clientY);
+              }}
               disabled={!interactive}
               aria-label={`${p.segment.start}から${p.segment.end} ${p.segment.content}`}
-              onClick={(e) => (interactive?.readOnly ? interactive.onLockedAttempt() : interactive?.onEditSegment(day.date, p.index, { x: e.clientX, y: e.clientY }))}
+              onClick={(e) => { hideTip(); if (interactive?.readOnly) interactive.onLockedAttempt(); else interactive?.onEditSegment(day.date, p.index, { x: e.clientX, y: e.clientY }); }}
+              onPointerEnter={(e) => {
+                // 行動の枠にマウスを載せて 0.3 秒たったら、時間・所要時間・内容の全文を出す（マウスのみ。確定済みの週でも出す。Q-114）
+                if (!tipEnabled || e.pointerType !== "mouse" || dragStart.current !== null) return;
+                tip.current?.hide();
+                lastPos.current = { x: e.clientX, y: e.clientY };
+                const seg = p.segment;
+                showTipLater(() => [
+                  rangeLabel(toMin(seg.start), toMin(seg.end)),
+                  seg.content,
+                  ...(seg.is_sleep && seg.content !== "睡眠" ? ["（睡眠）"] : []),
+                  ...(seg.is_highlight ? ["（強調）"] : []),
+                ]);
+              }}
+              onPointerLeave={() => hideTip()}
               className={`absolute flex items-center justify-center overflow-hidden border text-center ${
                 screen ? "rounded-lg shadow-xs transition-all duration-150 hover:z-10 hover:-translate-y-px hover:shadow-md" : ""
               }`}
@@ -341,9 +421,13 @@ function DayRow({ day, top, height, interactive, tone }: { day: DayData; top: nu
                       height: p.lane === "full" ? "calc(100% - 8px)" : "calc(50% - 3px)",
                       // W-06 のカードと同じ配色: 睡眠は淡いブルーグレー（brand-50）、ほかは白、強調は淡い赤
                       background: hl ? "#fef2f2" : p.segment.is_sleep ? "var(--color-brand-50)" : "#ffffff",
-                      borderColor: hl ? "#fecaca" : p.segment.is_sleep ? "var(--color-brand-200)" : "#d6d3d1",
+                      // 一括指定（borderColor）と個別指定（borderLeft）を混ぜると、再描画で枠の色が崩れることがあるので、辺ごとに指定する
+                      borderTopColor: edge,
+                      borderRightColor: edge,
+                      borderBottomColor: edge,
+                      borderLeftColor: hl ? "#ef4444" : edge,
                       // 強調は、淡い赤の背景＋赤のアクセント枠線（左端を太く）
-                      borderLeft: hl ? "3px solid #ef4444" : undefined,
+                      borderLeftWidth: hl ? "3px" : undefined,
                       color: hl ? "#b91c1c" : "#292524",
                     }
                   : {

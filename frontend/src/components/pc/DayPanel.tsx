@@ -35,7 +35,7 @@ const MEAL_ORDER: MealKey[] = ["breakfast", "lunch", "snack", "dinner", "alcohol
 const MEAL_LABEL: Record<MealKey, string> = { breakfast: "朝食", lunch: "昼食", snack: "間食", dinner: "夕食", alcohol: "飲酒" };
 
 export function DayPanel({ day, isToday, readOnly, onAddActivity, copyDisabled, onUnsavedChange }: Props) {
-  const { saveSummary, notify } = useAppStore();
+  const { saveSummary, notifySaved } = useAppStore();
   const s: DaySummary | null = day.summary;
   const [meals, setMeals] = useState<Record<MealKey, string>>({
     breakfast: s?.breakfast ?? "", lunch: s?.lunch ?? "", snack: s?.snack ?? "", dinner: s?.dinner ?? "", alcohol: s?.alcohol ?? "",
@@ -75,7 +75,7 @@ export function DayPanel({ day, isToday, readOnly, onAddActivity, copyDisabled, 
   };
 
   const save = (patch: Partial<DaySummary>) => {
-    if (saveSummary(day.date, patch)) notify("保存しました");
+    if (saveSummary(day.date, patch)) notifySaved();
   };
 
   const mealField = (key: MealKey, nested = false) => (

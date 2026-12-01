@@ -7,6 +7,9 @@
  * 残量に応じてゲージの色と言葉が変わる（0〜20 赤「限界…」、25〜75 黄「ちょっと疲れた」、80〜95 緑「まだ元気」）。
  * 色だけに頼らず、言葉と残量の数字（％）も表示する。未入力は空のボックス。「クリア」で未入力に戻せる。
  * 確定（指を離したとき・キー操作の後）で onCommit を呼ぶ。role="slider"、矢印キーで5%ずつ動かせる。
+ * 画面の縦スクロールで値が変わらないよう、指（タッチ・ペン）は「横へ 8px 以上、縦より大きく動いた」ときだけ
+ * 操作とみなす（触れただけ・縦へ動かしただけでは変えない）。マウスは、押した位置にすぐ反映する。
+ * 値を変えたあと、スナックバー（画面下）に隠れる位置なら、スライダーが見えるようにスクロールする。
  * 値は「元気の残量」で扱う。疲労感の強さへの変換は呼び出し側が lib/mood.ts の関数で行う。
  */
 import { useRef, useState } from "react";
@@ -20,10 +23,18 @@ interface Props {
 
 const MAX = 95;
 
+/** 指が「横へスライドしている」とみなす最小の移動量（px）。 */
+const SLIDE_THRESHOLD = 8;
+
+/** スナックバーに隠れないように、スライダーの下に空けておく高さ（px）。 */
+const SNACK_CLEARANCE = 96;
+
 export function BatterySlider({ remain, onCommit, disabled }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const dragging = useRef(false);
+  /** 指で触れた位置。横へ動いたと判定するまで、値は変えない。 */
+  const origin = useRef<{ x: number; y: number } | null>(null);
   const shown = drag ?? remain;
   const band = shown !== null ? remainBand(shown) : null;
   const color = band ? BAND_COLOR[band] : null;
@@ -35,21 +46,50 @@ export function BatterySlider({ remain, onCommit, disabled }: Props) {
     return Math.min(MAX, Math.round((ratio * 100) / 5) * 5);
   };
 
+  /** 値を確定する。スナックバーに隠れそうな位置なら、少しスクロールして見えるようにする。 */
+  const commit = (v: number) => {
+    onCommit(v);
+    const bottom = box.current?.getBoundingClientRect().bottom;
+    if (bottom !== undefined && bottom > window.innerHeight - SNACK_CLEARANCE) {
+      window.scrollBy({ top: bottom - (window.innerHeight - SNACK_CLEARANCE), behavior: "smooth" });
+    }
+  };
+
   const onDown = (e: React.PointerEvent) => {
     if (disabled) return;
-    dragging.current = true;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    setDrag(valueAt(e.clientX));
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // 有効なポインターでないとき（まれ）は、捕捉なしで続ける
+    }
+    if (e.pointerType === "mouse") {
+      dragging.current = true;
+      setDrag(valueAt(e.clientX));
+    } else {
+      origin.current = { x: e.clientX, y: e.clientY };
+    }
   };
   const onMove = (e: React.PointerEvent) => {
+    if (!dragging.current && origin.current) {
+      const dx = Math.abs(e.clientX - origin.current.x);
+      const dy = Math.abs(e.clientY - origin.current.y);
+      if (dx < SLIDE_THRESHOLD || dx <= dy) return;
+      dragging.current = true;
+    }
     if (dragging.current) setDrag(valueAt(e.clientX));
   };
   const onUp = (e: React.PointerEvent) => {
+    origin.current = null;
     if (!dragging.current) return;
     dragging.current = false;
     const v = valueAt(e.clientX);
     setDrag(null);
-    if (v !== remain) onCommit(v);
+    if (v !== remain) commit(v);
+  };
+  const cancel = () => {
+    origin.current = null;
+    dragging.current = false;
+    setDrag(null);
   };
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -60,7 +100,7 @@ export function BatterySlider({ remain, onCommit, disabled }: Props) {
     if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = Math.max(0, cur - 5);
     if (next !== null) {
       e.preventDefault();
-      onCommit(next);
+      commit(next);
     }
   };
 
@@ -87,7 +127,7 @@ export function BatterySlider({ remain, onCommit, disabled }: Props) {
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          onPointerCancel={() => { dragging.current = false; setDrag(null); }}
+          onPointerCancel={cancel}
           onKeyDown={onKey}
           className="relative h-14 flex-1 touch-pan-y select-none overflow-hidden rounded-xl border-2 border-gray-500 bg-surface"
           style={{ touchAction: "pan-y" }}
@@ -102,7 +142,7 @@ export function BatterySlider({ remain, onCommit, disabled }: Props) {
             />
           )}
           <div className="absolute inset-0 flex items-center justify-center text-sm font-bold" style={{ color: color?.text ?? "#66737c" }}>
-            {shown === null ? "未入力（ここをなぞって選びます）" : `${shown}% ${BAND_WORD[remainBand(shown)]}`}
+            {shown === null ? "未入力（ここを横になぞって選びます）" : `${shown}% ${BAND_WORD[remainBand(shown)]}`}
           </div>
         </div>
         {/* バッテリーの端子 */}

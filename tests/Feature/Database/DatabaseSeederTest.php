@@ -29,7 +29,7 @@ class DatabaseSeederTest extends TestCase
         $this->assertTrue(Hash::check('password123', $user->password));
         $this->assertFalse($user->has_premium_access);
         $this->assertSame(
-            ['睡眠', '食事', '入浴', '散歩', '家事', 'TV', 'リワーク'],
+            ['睡眠', '食事', '入浴', '散歩', '家事', 'TV', 'リワーク', '移動', '外出'],
             $user->activityPresets()->orderBy('id')->pluck('label')->all(),
         );
         $this->assertSame(1, $user->activityPresets()->where('is_sleep', true)->count());

@@ -1,0 +1,158 @@
+name: CI
+
+# プルリクエストと main への push で、テスト・整形・型チェック・ビルドを自動で実行する（設計書 7.2）。
+# 3 つのジョブは並行して動く:
+#   backend  … Pint（整形）+ PHPUnit（SQLite メモリ DB。外部サービスに依存するテストは除く）
+#   frontend … ESLint + tsc + Vitest（単体テスト）+ next build
+#   e2e      … Playwright の E2E テスト（MySQL・Laravel・Next.js を CI 上で起動する）
+# 秘密情報（API キー・本番 DB のパスワード）は使わない。.env.example の値と、使い捨ての MySQL だけで動く。
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend（Pint・PHPUnit）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: mbstring, intl, pdo_sqlite, pdo_mysql
+          coverage: none
+
+      - name: Composer のキャッシュ
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: 環境ファイルの用意
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Pint（整形チェック）
+        run: ./vendor/bin/pint --test
+
+      - name: PHPUnit
+        run: php artisan test --exclude-group external
+
+  frontend:
+    name: Frontend（ESLint・tsc・Vitest・build）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: 型チェック
+        run: npx tsc --noEmit
+
+      - name: 単体テスト（Vitest）
+        run: npm test
+
+      - name: ビルド
+        run: npm run build
+
+  e2e:
+    name: E2E（Playwright）
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: repace
+          MYSQL_USER: repace
+          MYSQL_PASSWORD: secret
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      # .env.example の値を、CI 上の MySQL（ホストの 127.0.0.1）に向ける。実環境変数が .env より優先される
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: mbstring, intl, pdo_mysql
+          coverage: none
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Laravel の用意（.env・鍵・マイグレーション）
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --force
+
+      - name: Laravel を起動（http://localhost:8000）
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --host=127.0.0.1 --port=8000 > laravel.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8000/api/v1/health && exit 0
+            sleep 1
+          done
+          cat laravel.log
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: フロントエンドの依存
+        working-directory: frontend
+        run: npm ci
+
+      - name: E2E テスト（手元と同じ設定。Chrome は GitHub のランナーに入っている）
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: 失敗したときの記録（スクリーンショット・トレース）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: |
+            frontend/test-results/
+            laravel.log
+          retention-days: 7
+          if-no-files-found: ignore

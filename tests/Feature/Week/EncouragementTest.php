@@ -123,6 +123,29 @@ class EncouragementTest extends TestCase
         $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
     }
 
+    public function test_想定外の例外が起きても定型文で200(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => fn () => throw new \RuntimeException('想定外のエラー')]);
+
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
+    }
+
+    public function test_本文のない応答は定型文で200_ブロック理由があっても同じ(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['finishReason' => 'SAFETY']], 'promptFeedback' => ['blockReason' => 'SAFETY']])]);
+
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
+    }
+
+    public function test_400のあと再送しても失敗なら定型文で200(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push(['error' => ['message' => 'bad']], 400)
+            ->push(['error' => ['message' => 'bad']], 400)]);
+
+        $this->ask()->assertOk()->assertJsonPath('data.source', 'fallback');
+    }
+
     public function test_htt_pエラーや無料枠の上限は定型文で200(): void
     {
         foreach ([500, 503, 429, 403, 400] as $status) {

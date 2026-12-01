@@ -25,8 +25,8 @@ class ActivityPreset extends Model
     /** @use HasFactory<ActivityPresetFactory> */
     use HasFactory, HasUlids;
 
-    /** 登録時に作る初期の選択肢（この順に挿入する。先頭の「睡眠」だけ is_sleep=true）。 */
-    public const INITIAL_LABELS = ['睡眠', '食事', '入浴', '散歩', '家事', 'TV', 'リワーク'];
+    /** 登録時に作る初期の選択肢（この順に挿入する。末尾の「移動」「外出」は Ver.1.1.0 で追加。先頭の「睡眠」だけ is_sleep=true）。 */
+    public const INITIAL_LABELS = ['睡眠', '食事', '入浴', '散歩', '家事', 'TV', 'リワーク', '移動', '外出'];
 
     /**
      * 保存の直前に label_hash を計算する。

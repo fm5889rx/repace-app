@@ -51,7 +51,7 @@
 | 印刷・PDF | 印刷用 CSS＋ブラウザの印刷機能 | react-pdf・サーバー側 dompdf より、サーバー負荷ゼロで日本語フォントの埋め込みも不要 |
 | グラフ | 自作の SVG 折れ線グラフ | Chart.js（canvas）は印刷でぼやけやすい。SVG ならベクターのまま出力でき、◯△ を自由に描ける |
 | テスト・整形 | PHPUnit 12（SQLite メモリ DB）／Laravel Pint／ESLint | 課題の技術要件 |
-| 公開 | Vercel（フロント）／Render（API）／GitHub Actions（DB バックアップ） | すべて無料枠（課金・カード登録なし）。詳細は [設計書 1.2・1.3](docs/設計書.md) |
+| 公開 | Vercel（フロント）／Render（API）／GitHub Actions（DB バックアップ・テストの自動実行） | すべて無料枠（課金・カード登録なし）。詳細は [設計書 1.2・1.3](docs/設計書.md) |
 
 ## 設計ドキュメント
 
@@ -95,10 +95,14 @@ npm run dev
 ### テストとコード整形
 
 ```bash
-docker compose exec php php artisan test                 # Feature テスト（SQLite メモリ DB。263 件）
+docker compose exec php php artisan test                 # Feature・単体テスト（SQLite メモリ DB。318 件）
 docker compose exec php ./vendor/bin/pint --test         # PHP の整形チェック（直すときは --test を外す）
+cd frontend && npm test                                  # フロントエンドの単体テスト（Vitest。画面から独立した処理が対象。88 件）
+cd frontend && npm run test:e2e                          # E2E テスト（Playwright。27 件。要: docker compose up -d。手元の Chrome を使う）
 cd frontend && npm run lint && npx tsc --noEmit          # ESLint と型チェック
 ```
+
+プルリクエストと `main` への push では、GitHub Actions（`.github/workflows/ci.yml`）が、上のテスト・整形・型チェック・ビルドを自動で実行します。
 
 開発用のサンプルデータは `docker compose exec php php artisan migrate:fresh --seed` で入ります（テストユーザー `taro@example.com` / `password123`。本番では実行されません）。
 
@@ -177,6 +181,7 @@ iOS シミュレータは Mac のネットワークをそのまま使うため�
 
 - Stripe 決済による印刷の有料解放、登録完了メールの送信（Resend。送信元ドメインの用意が必要）。
 - 管理者画面（利用者一覧、アカウントの削除、データの削除）と、利用者自身の退会。今は、削除が要るときは運営者が DB を直接操作する（`users` の行を消すと、紐づく記録も連鎖して消える）。
+- パスワード再設定の、メールのリンク方式への置き換え（Resend のメール送信を有効にするとき）。今のメールなしの再設定（メールアドレス＋ユーザー名の一致）は、ユーザー名が秘密でないため、本人確認が弱い（利用者が少ない間の暫定）。あわせて、パスワード条件（今は 8 文字以上）の強化と、再設定時に他の端末のログインを無効にすること（今は Cookie セッションのためできない）。
 - 利用者を広げる段階での、継続率（1 週間以上の継続記録率）の計測。
 - iPhone の Safari で保存した PDF の、フッター（URL・日付）の除去（ブラウザの仕様でページ側からは消せない）。
 - 評価期間（2026-11-19〜11-30）での実利用の結果を、要件定義書 2.6 に追記し、不具合や使いにくさを直す。
