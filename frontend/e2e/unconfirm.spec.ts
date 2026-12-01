@@ -86,7 +86,7 @@ test.describe("スマホ（W-06）", () => {
 
     await page.getByRole("button", { name: "前の週" }).click();
     await expect(page.getByRole("button", { name: "次の週" })).toHaveAttribute("aria-disabled", "false"); // 前の週の表示に切り替わるのを待つ
-    const reflection = page.getByPlaceholder("気がついたことを書き出しましょう");
+    const reflection = page.getByLabel("今週の所感（250字）");
     await reflection.fill(REFLECTION);
     await reflection.blur();
     await page.getByRole("button", { name: "所感を保存してこの週を完成させる" }).click();

@@ -16,7 +16,7 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EncouragementDialog } from "@/components/common/EncouragementDialog";
 import { useCheer } from "@/components/common/useCheer";
 import { LockedOverlay } from "@/components/common/LockedOverlay";
-import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
+import { GOAL_LIMIT, REFLECTION_LIMIT, REFLECTION_PLACEHOLDER, countChars } from "@/lib/chars";
 import { md } from "@/lib/date";
 import { confirmOnEnter } from "@/lib/enterConfirm";
 
@@ -76,7 +76,7 @@ export function WeekNotes({ week, today }: Props) {
           rows={4}
           value={reflection}
           disabled={locked}
-          placeholder="気がついたことを書き出しましょう"
+          placeholder={REFLECTION_PLACEHOLDER}
           onChange={(e) => setReflection(e.target.value)}
           onBlur={() => commit({ weekly_reflection: reflection === "" ? null : reflection }, reflection, REFLECTION_LIMIT)}
           className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-base leading-6 disabled:bg-gray-100"

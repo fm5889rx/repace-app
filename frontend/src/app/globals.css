@@ -88,6 +88,8 @@ body {
  */
 @page { size: A4 landscape; margin: 0; }
 @media print {
+  /* 入力欄の記入例（placeholder）は、印刷には出さない */
+  ::placeholder { color: transparent !important; }
   /*
    * 寸法の単位 --u: 印刷できる範囲（ページの幅・高さ）に収まる大きさ。余白や用紙の設定で
    * 印刷できる範囲が狭くなっても、シート全体が同じ比率で縮み、右や下が切れない。

@@ -30,7 +30,7 @@ import { ActivityForm } from "@/components/common/ActivityForm";
 import type { SheetInteractive } from "@/components/sheet/Sheet";
 import { FittedSheet } from "@/components/sheet/FittedSheet";
 import { DayPanel } from "./DayPanel";
-import { GOAL_LIMIT, REFLECTION_LIMIT, countChars } from "@/lib/chars";
+import { GOAL_LIMIT, REFLECTION_LIMIT, REFLECTION_PLACEHOLDER, countChars } from "@/lib/chars";
 import { md, mdWithWeekday } from "@/lib/date";
 import { confirmOnEnter } from "@/lib/enterConfirm";
 import { defaultEnd, defaultStart, sortSegments, toTime } from "@/lib/time";
@@ -231,6 +231,7 @@ function WeekWorkspace({ week, today, date, onUnsavedChange, guard }: { week: We
                       aria-label="今週の所感"
                       value={reflection}
                       disabled={locked}
+                      placeholder={REFLECTION_PLACEHOLDER}
                       onChange={(e) => setReflection(e.target.value)}
                       onBlur={() => { if (countChars(reflection) <= REFLECTION_LIMIT) { if (saveNotes(week.start_date, { weekly_reflection: reflection === "" ? null : reflection })) notify("保存しました"); } }}
                       className={`${noteInput} h-full resize-none`}

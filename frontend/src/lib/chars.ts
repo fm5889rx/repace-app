@@ -14,6 +14,11 @@ export const MEAL_LIMIT = 70;
 export const DIARY_LIMIT = 90;
 export const GOAL_LIMIT = 40;
 export const REFLECTION_LIMIT = 250;
+
+/** 「今週の所感」欄の記入例（空のときだけ見える。印刷には出さない）。 */
+export const REFLECTION_PLACEHOLDER =
+  "例：今週の目標の達成度合いや、睡眠リズム・気分の変化で気づいたことなどを書いてみましょう（250文字以内）";
+
 /** 診察メモ（F-12）の上限。 */
 export const DOCTOR_MEMO_LIMIT = 500;
 
