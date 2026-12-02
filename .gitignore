@@ -39,7 +39,7 @@ RePace_*.pdf
 
 # モニターへの依頼書・フィードバックシート（氏名・報酬など個人情報を含むため、Git に入れない。手元のファイルだけで管理する）
 docs/RePace_monitor_request.md
-docs/RePace_feedback_sheet.md
+docs/RePace_feedback_sheet*.md
 
 # 商用インフラ・マネタイズの設計書（提出物に含めない。手元のファイルだけで管理する）
 docs/repace_infra_design-v4.md
