@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
   /**
    * セキュリティヘッダー（全ページ）。Vercel の HSTS（HTTPS の強制）に加えて付ける。
    * - X-Frame-Options / frame-ancestors: ほかのサイトの枠（iframe）に埋め込まれない（クリックジャッキングの防止）。
-   *   自社 LP などからの「リンク」には影響しない（リンクで開く分には、枠に埋め込まない）。
+   *   ほかのサイトからの「リンク」には影響しない（リンクで開く分には、枠に埋め込まない）。
    * - X-Content-Type-Options: ブラウザが、ファイルの種類を推測して実行しない。
    * - Referrer-Policy: 別サイトへ移るときは、URL のパスや日付を渡さず、オリジン（ドメイン）だけにする。
    * - Permissions-Policy: 使わない機能（カメラ・マイク・位置情報）を無効にする。
