@@ -8,6 +8,8 @@
  * - 3つの数値はプルダウン（SelectBox）で、選択した時点で保存する。疲労感はスマホと同じ「元気の残量」で選ぶ
  *   （言葉と色はスマホと同じ。保存は疲労感の強さ＝100−残量）。
  * - 食事・日記は、入力の確定（フォーカスが外れたとき）に保存。上限を超えたら赤字でやさしい注意を出し、保存しない。
+ * - 間食・飲酒は初期状態で折りたたみ（「＋ 間食・飲酒を入力する」で展開。縦の解像度が低い画面でも、日パネルを1画面に収めやすくするため）。
+ *   その日に間食・飲酒の保存済みの文字がある日は、最初から展開する（W-06 と同じ）。
  * - 確定済みの週は読み取り専用。
  */
 import { useEffect, useMemo, useState } from "react";
@@ -41,6 +43,8 @@ export function DayPanel({ day, isToday, readOnly, onAddActivity, copyDisabled, 
     breakfast: s?.breakfast ?? "", lunch: s?.lunch ?? "", snack: s?.snack ?? "", dinner: s?.dinner ?? "", alcohol: s?.alcohol ?? "",
   });
   const [diary, setDiary] = useState(s?.diary ?? "");
+  // 日が変わると DayPanel ごと作り直される（key）ので、初期値だけで足りる
+  const [expanded, setExpanded] = useState(Boolean(s?.snack || s?.alcohol));
 
   const morningOpts = useMemo<SelectOption<number | null>[]>(
     () => [{ value: null, label: "未入力" }, ...MOOD_VALUES.map((v) => ({ value: v, label: `${v}` }))],
@@ -144,8 +148,13 @@ export function DayPanel({ day, isToday, readOnly, onAddActivity, copyDisabled, 
           <CountLabel count={mealTotal} limit={MEAL_LIMIT} />
         </div>
         <div className="space-y-1.5">
-          {MEAL_ORDER.map((k) => mealField(k, k === "alcohol"))}
+          {MEAL_ORDER.filter((k) => expanded || (k !== "snack" && k !== "alcohol")).map((k) => mealField(k, k === "alcohol"))}
         </div>
+        {!expanded && !readOnly && (
+          <button type="button" onClick={() => setExpanded(true)} className="mt-1.5 min-h-9 text-sm font-bold text-brand-700 hover:underline">
+            ＋ 間食・飲酒を入力する
+          </button>
+        )}
         {mealOver > 0 && (
           <p role="status" className="mt-1.5 rounded-lg bg-warm-50 px-2 py-1.5 text-xs leading-relaxed">
             少しお腹いっぱい（70文字制限）になってしまいました。文字を少し削ってもらえると、先生に渡す紙に綺麗に収まります。
