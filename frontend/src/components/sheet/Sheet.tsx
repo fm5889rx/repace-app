@@ -42,6 +42,14 @@ export interface SheetInteractive {
   selection: { date: string; start: number; end: number } | null;
 }
 
+/**
+ * 画面（tone="screen"。W-03）だけ、時刻の目盛りと行動の文字を少し大きくする（Windows の游ゴシックなどで小さく見えるため）。
+ * シートは縮小して表示するので、足す大きさは縮小前の 1.8px（縮小後に約 1〜1.8px）。
+ * 印刷・PDF（tone="paper"。W-05）には足さない。
+ */
+const SCREEN_FONT_GROW = "1.8px";
+const grow = (size: string, screen: boolean): string => (screen ? `calc(${size} + ${SCREEN_FONT_GROW})` : size);
+
 /** 色の組。paper は原紙どおり、screen は画面向けのやわらかい色。 */
 export type SheetTone = "paper" | "screen";
 
@@ -154,7 +162,7 @@ export function Sheet({ tone = "paper", watermark = false, week, bodyPt = 9, not
       {/* 時刻の目盛り（0〜24 時、2時間ごと） */}
       <div className="absolute" style={{ left: mm(LABEL_W), top: mm(7), width: mm(GRID_W), height: mm(5) }}>
         {Array.from({ length: 13 }, (_, i) => i * 2).map((h) => (
-          <span key={h} className="absolute font-bold" style={{ left: `${(h / 24) * 100}%`, transform: "translateX(-50%)", fontSize: pt(7), lineHeight: mm(5) }}>{h}</span>
+          <span key={h} className="absolute font-bold" style={{ left: `${(h / 24) * 100}%`, transform: "translateX(-50%)", fontSize: grow(pt(7), screen), lineHeight: mm(5) }}>{h}</span>
         ))}
       </div>
       {/* 右の2列の見出し（原紙どおり枠で囲む。下の列とは枠線を共有する） */}
@@ -428,7 +436,7 @@ function DayRow({ day, top, height, interactive, tone, tip }: { day: DayData; to
                       borderLeftColor: hl ? "#ef4444" : edge,
                       // 強調は、淡い赤の背景＋赤のアクセント枠線（左端を太く）
                       borderLeftWidth: hl ? "3px" : undefined,
-                      color: hl ? "#b91c1c" : "#292524",
+                      color: hl ? "#b91c1c" : "#1c1917",
                     }
                   : {
                       left: `${(p.startMin / 1440) * 100}%`,
@@ -440,7 +448,7 @@ function DayRow({ day, top, height, interactive, tone, tip }: { day: DayData; to
                       color: hl ? "#dc2626" : "#111",
                     }),
                 fontWeight: hl ? 700 : screen ? 500 : 400,
-                fontSize: p.lane === "full" ? pt(7.5) : pt(6),
+                fontSize: grow(p.lane === "full" ? pt(7.5) : pt(6), screen),
                 lineHeight: 1.1,
                 writingMode: narrow ? "vertical-rl" : undefined,
                 cursor: canEdit ? "pointer" : interactive?.readOnly ? "not-allowed" : "default",
