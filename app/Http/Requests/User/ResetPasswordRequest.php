@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\User;
 
+use App\Rules\PasswordPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -42,7 +43,7 @@ class ResetPasswordRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:50'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', 'min:8', new PasswordPolicy($this->stringOrNull('email'), $this->stringOrNull('name'))],
             'password_confirmation' => ['required', 'string', 'same:password'],
         ];
     }
@@ -62,5 +63,15 @@ class ResetPasswordRequest extends FormRequest
             'password_confirmation.required' => '新しいパスワード（確認用）は必須項目です。',
             'password_confirmation.same' => '新しいパスワード（確認用）が新しいパスワードと一致しません。',
         ];
+    }
+
+    /**
+     * 入力のうち、文字列のものだけを返す（それ以外は null）。パスワードの条件（PasswordPolicy）に渡す。
+     */
+    private function stringOrNull(string $key): ?string
+    {
+        $value = $this->input($key);
+
+        return is_string($value) ? $value : null;
     }
 }

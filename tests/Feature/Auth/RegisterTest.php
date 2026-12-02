@@ -33,8 +33,8 @@ class RegisterTest extends TestCase
         return array_merge([
             'name' => '山田太郎',
             'email' => 'taro@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Sunrise-2026a',
+            'password_confirmation' => 'Sunrise-2026a',
         ], $override);
     }
 
@@ -78,8 +78,8 @@ class RegisterTest extends TestCase
 
         $user = User::firstOrFail();
         $this->assertSame('taro@example.com', $user->email);
-        $this->assertNotSame('password123', $user->password);
-        $this->assertTrue(Hash::check('password123', $user->password));
+        $this->assertNotSame('Sunrise-2026a', $user->password);
+        $this->assertTrue(Hash::check('Sunrise-2026a', $user->password));
     }
 
     public function test_スマホの自動大文字化のメールで登録しても小文字で保存されそのメールでログインできる(): void
@@ -88,7 +88,7 @@ class RegisterTest extends TestCase
         auth('web')->logout();
 
         $this->assertSame('taro@example.com', User::firstOrFail()->email);
-        $this->withHeaders($this->spaHeaders())->postJson('/api/v1/login', ['email' => 'TARO@EXAMPLE.COM', 'password' => 'password123'])
+        $this->withHeaders($this->spaHeaders())->postJson('/api/v1/login', ['email' => 'TARO@EXAMPLE.COM', 'password' => 'Sunrise-2026a'])
             ->assertOk()->assertJsonPath('data.email', 'taro@example.com');
     }
 
@@ -168,17 +168,17 @@ class RegisterTest extends TestCase
 
     public function test_パスワードは8文字まで可で7文字は422(): void
     {
-        $this->register(['password' => 'abcdefg', 'password_confirmation' => 'abcdefg'])
+        $this->register(['password' => 'abcdef1', 'password_confirmation' => 'abcdef1'])
             ->assertUnprocessable()
             ->assertJsonPath('errors.password.0', 'パスワードは8文字以上で入力してください。');
         $this->assertSame(0, User::count());
 
-        $this->register(['password' => 'abcdefgh', 'password_confirmation' => 'abcdefgh'])->assertCreated();
+        $this->register(['password' => 'abcdefg1', 'password_confirmation' => 'abcdefg1'])->assertCreated();
     }
 
     public function test_確認用のパスワードが一致しないと422(): void
     {
-        $this->register(['password_confirmation' => 'password124'])
+        $this->register(['password_confirmation' => 'Sunrise-2026b'])
             ->assertUnprocessable()
             ->assertJsonPath('errors.password_confirmation.0', 'パスワード（確認用）がパスワードと一致しません。');
         $this->assertSame(0, User::count());
@@ -207,7 +207,7 @@ class RegisterTest extends TestCase
             app(RegisterAction::class)->execute([
                 'name' => '先に押した人',
                 'email' => 'race@example.com',
-                'password' => 'password123',
+                'password' => 'Sunrise-2026a',
             ]);
             $this->fail('ValidationException が投げられるはず');
         } catch (ValidationException $e) {

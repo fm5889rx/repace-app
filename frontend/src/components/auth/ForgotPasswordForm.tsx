@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, NETWORK_ERROR_MESSAGE, apiFetch } from "@/lib/api";
+import { PASSWORD_HINT, validatePassword } from "@/lib/passwordPolicy";
 import { useRedirectIfAuthed } from "@/components/common/useAuthGuard";
 import { AuthShell, Banner, Checking, Field, PasswordInput, SubmitButton, inputClass } from "./AuthParts";
 
@@ -28,8 +29,7 @@ function validate(k: Key, v: Record<Key, string>): string | undefined {
     case "name":
       return v.name.trim() ? undefined : "ユーザー名は必須項目です。";
     case "password":
-      if (!v.password) return "新しいパスワードは必須項目です。";
-      return v.password.length >= 8 ? undefined : "新しいパスワードは8文字以上で入力してください。";
+      return validatePassword(v.password, { email: v.email.trim().toLowerCase(), name: v.name }, "新しいパスワード");
     case "confirm":
       if (!v.confirm) return "新しいパスワード（確認用）は必須項目です。";
       return v.confirm === v.password ? undefined : "新しいパスワード（確認用）が新しいパスワードと一致しません。";
@@ -59,6 +59,8 @@ export function ForgotPasswordForm() {
     setErrors((e) => {
       const copy = { ...e };
       if (copy[k] && !validate(k, next)) delete copy[k];
+      // メールやユーザー名を直したとき、「同じパスワードは使えません」のエラーも、直ればすぐ消える
+      if ((k === "name" || k === "email") && copy.password && !validate("password", next)) delete copy.password;
       if (k === "password" && next.confirm) {
         const c = validate("confirm", next);
         if (c) copy.confirm = c;
@@ -132,7 +134,7 @@ export function ForgotPasswordForm() {
               onChange={(e) => set("name", e.target.value)} onBlur={() => blur("name")} className={inputClass(invalid)} />
           )}
         </Field>
-        <Field label="新しいパスワード" error={errors.password} hint="8文字以上で入力してください">
+        <Field label="新しいパスワード" error={errors.password} hint={PASSWORD_HINT}>
           {({ id, describedBy, invalid }) => (
             <PasswordInput id={id} name="password" describedBy={describedBy} invalid={invalid} value={v.password}
               onChange={(x) => set("password", x)} onBlur={() => blur("password")} autoComplete="new-password" />
