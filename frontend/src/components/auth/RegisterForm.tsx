@@ -5,7 +5,7 @@
  * W-02 ユーザー登録画面のフォーム（設計書 F-01）。ユーザー名・メールアドレス・パスワード・確認用の4項目。
  * 招待コード欄は置かない（アクティベーションは W-05 で行う）。
  * - 各欄を離れたときにその欄を検査し、送信時にすべてを検査する。直すとエラーはすぐ消える。
- * - パスワードの条件（8文字以上）は最初から常時表示する。2つのパスワード欄は別々に表示切替できる。
+ * - パスワードの条件（8文字以上・英字と数字の両方・よく使われるものとメールやユーザー名と同じものは不可。lib/passwordPolicy.ts）は最初から常時表示する。2つのパスワード欄は別々に表示切替できる。
  * - ユーザー名は50文字以内（コードポイントで数える）。
  * 本物の API（A-01）につながっている。422 は項目ごとのエラーを各欄の下に出し、パスワード2欄を空にする。
  */
@@ -15,6 +15,7 @@ import { ManualLink } from "@/components/common/ManualLink";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/AppStore";
 import { countChars } from "@/lib/chars";
+import { PASSWORD_HINT, validatePassword } from "@/lib/passwordPolicy";
 import { ApiError, NETWORK_ERROR_MESSAGE } from "@/lib/api";
 import { AuthShell, Banner, Checking, Field, PasswordInput, SubmitButton, inputClass } from "./AuthParts";
 import { useRedirectIfAuthed } from "@/components/common/useAuthGuard";
@@ -37,8 +38,7 @@ function validate(key: Key, v: { name: string; email: string; password: string; 
     if (!EMAIL_RE.test(e)) return "メールアドレスは正しい形式で入力してください。";
   }
   if (key === "password") {
-    if (!v.password) return "パスワードは必須項目です。";
-    if (Array.from(v.password).length < 8) return "パスワードは8文字以上で入力してください。";
+    return validatePassword(v.password, { email: v.email, name: v.name });
   }
   if (key === "confirm") {
     if (!v.confirm) return "パスワード（確認用）は必須項目です。";
@@ -72,6 +72,8 @@ export function RegisterForm() {
     setErrors((e) => {
       const copy = { ...e };
       if (copy[k] && !validate(k, next)) delete copy[k];
+      // メールやユーザー名を直したとき、「同じパスワードは使えません」のエラーも、直ればすぐ消える
+      if ((k === "name" || k === "email") && copy.password && !validate("password", next)) delete copy.password;
       if (k === "password" && next.confirm) {
         const c = validate("confirm", next);
         if (c) copy.confirm = c;
@@ -145,7 +147,7 @@ export function RegisterForm() {
               onChange={(e) => set("email", e.target.value)} onBlur={() => blur("email")} className={inputClass(invalid)} />
           )}
         </Field>
-        <Field label="パスワード" error={errors.password} hint="8文字以上で入力してください">
+        <Field label="パスワード" error={errors.password} hint={PASSWORD_HINT}>
           {({ id, describedBy, invalid }) => (
             <PasswordInput id={id} name="password" describedBy={describedBy} invalid={invalid} value={v.password}
               onChange={(x) => set("password", x)} onBlur={() => blur("password")} autoComplete="new-password" />

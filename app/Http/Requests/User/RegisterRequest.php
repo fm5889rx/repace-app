@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\User;
 
+use App\Rules\PasswordPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -43,7 +44,7 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:50'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', 'min:8', new PasswordPolicy($this->stringOrNull('email'), $this->stringOrNull('name'))],
             'password_confirmation' => ['required', 'string', 'same:password'],
         ];
     }
@@ -67,5 +68,15 @@ class RegisterRequest extends FormRequest
             'password_confirmation.required' => 'パスワード（確認用）は必須項目です。',
             'password_confirmation.same' => 'パスワード（確認用）がパスワードと一致しません。',
         ];
+    }
+
+    /**
+     * 入力のうち、文字列のものだけを返す（それ以外は null）。パスワードの条件（PasswordPolicy）に渡す。
+     */
+    private function stringOrNull(string $key): ?string
+    {
+        $value = $this->input($key);
+
+        return is_string($value) ? $value : null;
     }
 }

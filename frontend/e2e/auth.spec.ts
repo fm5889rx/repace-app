@@ -63,6 +63,24 @@ test.describe("登録", () => {
     await expect(page).toHaveURL(/\/register/);
     await expect(page.locator('input[name="password"]')).toHaveAttribute("aria-invalid", "true");
   });
+
+  for (const [label, weak, message] of [
+    ["英字だけ", "abcdefghij", "英字と数字の両方"],
+    ["よく使われるもの", "Password123", "よく使われるパスワード"],
+  ] as const) {
+    test(`パスワードが${label}だと、登録されず理由が出る（Q-129）`, async ({ page }) => {
+      await page.goto("/register");
+      await page.locator('input[name="name"]').fill("弱い");
+      await page.locator('input[name="email"]').fill(newUser("weak").email);
+      await page.locator('input[name="password"]').fill(weak);
+      await page.locator('input[name="password_confirmation"]').fill(weak);
+      await page.getByRole("button", { name: "登録", exact: true }).click();
+
+      await expect(page).toHaveURL(/\/register/);
+      await expect(page.locator('input[name="password"]')).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByText(message).first()).toBeVisible();
+    });
+  }
 });
 
 test.describe("ログイン", () => {
